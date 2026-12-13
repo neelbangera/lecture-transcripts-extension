@@ -13,10 +13,63 @@
         <div>
           <h1>Lecture Transcripts settings</h1>
           <p class="muted">
-            Capture behavior and the course allowlist for this extension.
+            GitHub destination, capture behavior, and the course allowlist for this extension.
           </p>
         </div>
       </header>
+
+      <section class="settings-section" aria-labelledby="github-heading">
+        <h2 id="github-heading">GitHub destination</h2>
+        <p class="muted">
+          Choose the GitHub repository (with at least one commit on <code>main</code>) where
+          transcripts are saved. Install the Lecture Transcripts GitHub App on only that repository,
+          then connect from the extension popup.
+        </p>
+        <div class="field-grid github-grid">
+          <label class="field">Repository (<code>OWNER/REPO</code> or URL)
+            <input
+              id="github-repo-input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="owner/lecture-transcripts"
+            />
+          </label>
+        </div>
+        <label class="toggle">
+          <input id="write-timestamped-toggle" type="checkbox" checked />
+          <span class="toggle-copy">
+            <strong>Save timestamped transcripts</strong>
+            <span class="muted">
+              Publish both plain (<code>eecs484/001.md</code>) and timestamped
+              (<code>eecs484/timestamped/001.md</code>) files. Turn off to publish plain files only.
+            </span>
+          </span>
+        </label>
+        <details class="advanced-details">
+          <summary class="muted">Advanced: custom GitHub App Client ID (optional)</summary>
+          <label class="field advanced-field">GitHub App Client ID
+            <input
+              id="github-client-id-input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Leave blank to use the built-in Lecture Transcripts App"
+            />
+          </label>
+        </details>
+        <div class="actions">
+          <button id="save-github-config" class="button primary" type="button">Save repository</button>
+          <a
+            id="options-install-app-link"
+            class="button secondary"
+            href="https://github.com/apps/lecture-transcripts-uploader/installations/new"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Install GitHub App</a>
+        </div>
+        <p id="github-status" class="notice" aria-live="polite"></p>
+      </section>
 
       <section class="settings-section" aria-labelledby="settings-heading">
         <h2 id="settings-heading">Settings</h2>
@@ -57,7 +110,7 @@
         <p class="muted">
           Optional preferred discussion section: three digits, for example
           <code>012</code>. When set, discussion recordings from any other section
-          are skipped and never handed off. Leave empty to capture every section.
+          are skipped and never queued. Leave empty to capture every section.
         </p>
 
         <p id="options-status" class="notice" aria-live="polite"></p>

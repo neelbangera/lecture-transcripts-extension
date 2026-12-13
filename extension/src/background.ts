@@ -1,6 +1,5 @@
 import {
   MAX_STATUS_PAGE,
-  NativeMessagingClient,
   NativeMessagingError,
   NativeProtocolError,
   type AckResponse,
@@ -8,6 +7,13 @@ import {
   type SubmitAckStatus,
   isNativeTranscriptJob,
 } from "./native-messaging";
+import type { CourseConfig } from "./course-config";
+import { loadCourseMappings } from "./course-storage";
+import { GitHubConfigError } from "./github-config";
+import {
+  InExtensionUploader,
+  type UploaderClient,
+} from "./in-extension-uploader";
 import {
   ExtensionStorage,
   OutboxFullError,
@@ -82,6 +88,13 @@ export type ExtensionMessage =
   | { type: "capture_job"; job: NativeTranscriptJob; numberSource?: "title" | "derived" }
   | { type: "popup_snapshot" }
   | { type: "popup_connect" }
+  | {
+      type: "popup_save_destination";
+      repository: string;
+      githubAppClientId?: string;
+      writeTimestamped?: boolean;
+      connect?: boolean;
+    }
   | { type: "popup_reset" }
   | { type: "popup_reset_destination" }
   | { type: "popup_status"; beforeJobId?: number }
@@ -99,7 +112,7 @@ export interface BackgroundResponse {
 }
 
 export interface BackgroundCoordinatorOptions {
-  client?: NativeMessagingClient;
+  client?: UploaderClient;
   storage?: ExtensionStorage;
   runtime?: RuntimeLike;
   alarms?: AlarmsLike;
@@ -144,13 +157,16 @@ function isLeccapUrl(value: unknown): boolean {
   }
 }
 
-function isExtensionMessage(value: unknown): value is ExtensionMessage {
+function isExtensionMessage(
+  value: unknown,
+  courseMappings?: readonly CourseConfig[],
+): value is ExtensionMessage {
   if (!isObject(value) || typeof value.type !== "string") return false;
   switch (value.type) {
     case "capture_job":
       return (
         hasExactKeys(value, ["type", "job"], ["numberSource"]) &&
-        isNativeTranscriptJob(value.job) &&
+        isNativeTranscriptJob(value.job, courseMappings) &&
         (value.numberSource === undefined ||
           value.numberSource === "title" ||
           value.numberSource === "derived")
@@ -161,6 +177,18 @@ function isExtensionMessage(value: unknown): value is ExtensionMessage {
     case "popup_reset_destination":
     case "popup_clear_notices":
       return hasExactKeys(value, ["type"]);
+    case "popup_save_destination":
+      return (
+        hasExactKeys(
+          value,
+          ["type", "repository"],
+          ["githubAppClientId", "writeTimestamped", "connect"],
+        ) &&
+        typeof value.repository === "string" &&
+        (value.githubAppClientId === undefined || typeof value.githubAppClientId === "string") &&
+        (value.writeTimestamped === undefined || typeof value.writeTimestamped === "boolean") &&
+        (value.connect === undefined || typeof value.connect === "boolean")
+      );
     case "popup_dismiss_notice":
       return hasExactKeys(value, ["type", "index"]) && Number.isInteger(value.index) && (value.index as number) >= 0;
     case "popup_status":
@@ -225,10 +253,12 @@ export class BackgroundCoordinator {
   private readonly extensionVersion: string;
 
   constructor(private readonly options: BackgroundCoordinatorOptions = {}) {
-    this.client = options.client ?? new NativeMessagingClient();
-    this.storage = options.storage ?? new ExtensionStorage();
     this.runtime = options.runtime ?? runtimeApi();
     this.extensionVersion = options.extensionVersion ?? this.readExtensionVersion();
+    this.client =
+      options.client ??
+      new InExtensionUploader({ version: this.extensionVersion });
+    this.storage = options.storage ?? new ExtensionStorage();
     this.alarms = options.alarms ?? chromeApi()?.alarms;
     this.notifications = options.notifications ?? chromeApi()?.notifications;
     this.now = options.now ?? Date.now;
@@ -246,7 +276,7 @@ export class BackgroundCoordinator {
     });
   }
 
-  private readonly client: NativeMessagingClient;
+  private readonly client: UploaderClient;
   private readonly storage: ExtensionStorage;
   private readonly runtime: RuntimeLike | undefined;
   private readonly alarms: AlarmsLike | undefined;
@@ -264,7 +294,11 @@ export class BackgroundCoordinator {
   }
 
   async handleMessage(message: unknown, sender: MessageSender = {}): Promise<BackgroundResponse> {
-    if (!isExtensionMessage(message)) return { ok: false, errorCategory: "invalid_message", message: errorLabel("invalid_message") };
+    const courseMappings =
+      isObject(message) && message.type === "capture_job"
+        ? await loadCourseMappings()
+        : undefined;
+    if (!isExtensionMessage(message, courseMappings)) return { ok: false, errorCategory: "invalid_message", message: errorLabel("invalid_message") };
     const runtime = this.runtime;
     if (!runtime || !isFromThisExtension(sender, runtime)) {
       return { ok: false, errorCategory: "invalid_message", message: errorLabel("invalid_message") };
@@ -278,15 +312,13 @@ export class BackgroundCoordinator {
         return this.handleCapture(message.job, message.numberSource);
       case "popup_snapshot":
         this.markInteractive();
-        return { ok: true, snapshot: await this.storage.snapshot() };
+        return { ok: true, snapshot: await this.snapshotWithDestination() };
       case "popup_connect":
         this.markInteractive();
-        try {
-          await this.runDrainCycle();
-          return { ok: true, snapshot: await this.storage.snapshot() };
-        } catch (error) {
-          return { ...responseError(error), snapshot: await this.storage.snapshot() };
-        }
+        return this.handleConnect();
+      case "popup_save_destination":
+        this.markInteractive();
+        return this.handleSaveDestination(message);
       case "popup_reset":
         this.markInteractive();
         return this.handleReset();
@@ -306,13 +338,13 @@ export class BackgroundCoordinator {
         this.markInteractive();
         const removed = await this.storage.removeOverflowNotice(message.index);
         return removed
-          ? { ok: true, snapshot: await this.storage.snapshot() }
-          : { ok: false, errorCategory: "invalid_message", message: errorLabel("invalid_message"), snapshot: await this.storage.snapshot() };
+          ? { ok: true, snapshot: await this.snapshotWithDestination() }
+          : { ok: false, errorCategory: "invalid_message", message: errorLabel("invalid_message"), snapshot: await this.snapshotWithDestination() };
       }
       case "popup_clear_notices":
         this.markInteractive();
         await this.storage.clearOverflowNotices();
-        return { ok: true, snapshot: await this.storage.snapshot() };
+        return { ok: true, snapshot: await this.snapshotWithDestination() };
     }
   }
 
@@ -413,11 +445,18 @@ export class BackgroundCoordinator {
     this.alarmCycleActive = true;
     try {
       await this.client.ensureConnected();
-      const connected = await this.client.connect(this.extensionVersion);
-      await this.handleStatus(connected, true);
-      const firstPage = await this.client.statusRequest(undefined, MAX_STATUS_PAGE);
-      await this.handleStatus(firstPage, true);
-      await this.replayPendingHandoffs();
+      if (this.client.pollAndDrain) {
+        await this.replayPendingHandoffs();
+        await this.client.pollAndDrain();
+        const firstPage = await this.client.statusRequest(undefined, MAX_STATUS_PAGE);
+        await this.handleStatus(firstPage, true);
+      } else {
+        const connected = await this.client.connect(this.extensionVersion);
+        await this.handleStatus(connected, true);
+        const firstPage = await this.client.statusRequest(undefined, MAX_STATUS_PAGE);
+        await this.handleStatus(firstPage, true);
+        await this.replayPendingHandoffs();
+      }
       // The host owns retry timing. The alarm-owned port can close only after
       // a status explicitly says there is no active/due work.
       if (this.lastDrainState === "idle" || this.lastDrainState === "waiting_for_backoff") {
@@ -438,6 +477,69 @@ export class BackgroundCoordinator {
       this.alarmCycleActive = false;
       this.closeAlarmPortIfIdle();
     }
+  }
+
+  private async handleConnect(): Promise<BackgroundResponse> {
+    try {
+      if (this.client.pollAndDrain) {
+        await this.client.ensureConnected();
+        const connected = await this.client.connect(this.extensionVersion);
+        await this.handleStatus(connected, true);
+        await this.replayPendingHandoffs();
+        const firstPage = await this.client.statusRequest(undefined, MAX_STATUS_PAGE);
+        await this.handleStatus(firstPage, true);
+      } else {
+        await this.runDrainCycle();
+      }
+      return { ok: true, snapshot: await this.snapshotWithDestination() };
+    } catch (error) {
+      return { ...responseError(error), snapshot: await this.snapshotWithDestination() };
+    }
+  }
+
+  private async handleSaveDestination(
+    message: Extract<ExtensionMessage, { type: "popup_save_destination" }>,
+  ): Promise<BackgroundResponse> {
+    if (!this.client.saveDestination) {
+      return {
+        ok: false,
+        errorCategory: "invalid_state",
+        message: "Destination configuration is not supported by this backend.",
+        snapshot: await this.snapshotWithDestination(),
+      };
+    }
+    try {
+      await this.client.saveDestination({
+        repository: message.repository,
+        githubAppClientId: message.githubAppClientId,
+        writeTimestamped: message.writeTimestamped,
+      });
+      if (message.connect) {
+        return this.handleConnect();
+      }
+      const status = await this.client.statusRequest(undefined, MAX_STATUS_PAGE);
+      await this.handleStatus(status, true);
+      return { ok: true, snapshot: await this.snapshotWithDestination() };
+    } catch (error) {
+      const msg =
+        error instanceof GitHubConfigError || error instanceof Error
+          ? error.message
+          : errorLabel("invalid_state");
+      return {
+        ok: false,
+        errorCategory: "invalid_state",
+        message: msg,
+        snapshot: await this.snapshotWithDestination(),
+      };
+    }
+  }
+
+  private async snapshotWithDestination(): Promise<ExtensionSnapshot> {
+    const snapshot = await this.storage.snapshot();
+    if (this.client.getDestinationSummary) {
+      snapshot.destination = await this.client.getDestinationSummary();
+    }
+    return snapshot;
   }
 
   private async replayPendingHandoffs(): Promise<void> {
@@ -496,14 +598,14 @@ export class BackgroundCoordinator {
       await this.client.ensureConnected();
       const status = await this.client.statusRequest(beforeJobId, MAX_STATUS_PAGE);
       await this.handleStatus(status, beforeJobId === undefined);
-      const snapshot = await this.storage.snapshot();
+      const snapshot = await this.snapshotWithDestination();
       // Older pages are intentionally not persisted as the worker's
       // last-known live status, but the popup still needs the page it asked
       // for in this response.
       if (beforeJobId !== undefined) snapshot.uploader = status;
       return { ok: true, snapshot };
     } catch (error) {
-      return { ...responseError(error), snapshot: await this.storage.snapshot() };
+      return { ...responseError(error), snapshot: await this.snapshotWithDestination() };
     }
   }
 
@@ -521,20 +623,18 @@ export class BackgroundCoordinator {
           action: "none",
         });
       }
-      return { ok: result.result === "accepted", status: result.status ?? result.errorCategory ?? "internal", snapshot: await this.storage.snapshot() };
+      return { ok: result.result === "accepted", status: result.status ?? result.errorCategory ?? "internal", snapshot: await this.snapshotWithDestination() };
     } catch (error) {
-      return { ...responseError(error), snapshot: await this.storage.snapshot() };
+      return { ...responseError(error), snapshot: await this.snapshotWithDestination() };
     }
   }
 
   /**
    * Destination-change reset. Distinct from the connection-only reset: it
    * requires Automatic capture to be off (paused), then clears pending
-   * handoffs, derived identities, overflow notices, and the last-known status
-   * so nothing can be replayed into a new repository. The uploader queue and
-   * config are cleared out of band (drain or discard, then uploader reset);
-   * `lecture-uploader --setup` refuses a new destination while old uploader
-   * state remains, which is the confirmation that both sides were cleared.
+   * handoffs, derived identities, overflow notices, and (for the in-extension
+   * uploader) the local upload queue, GitHub credentials, and destination
+   * config so nothing can be replayed into a new repository.
    */
   private async handleDestinationReset(): Promise<BackgroundResponse> {
     try {
@@ -550,23 +650,37 @@ export class BackgroundCoordinator {
           errorCategory: "capture_paused_required",
           status: "capture_paused_required",
           message: "Turn off Automatic capture in Settings first, then reset for a new repository.",
-          snapshot: await this.storage.snapshot(),
+          snapshot: await this.snapshotWithDestination(),
         };
       }
       const { pendingHandoffs } = await this.storage.clearDestinationState();
-      await this.storage.recordOutcome({
-        status: "destination_reset",
-        lectureKey: null,
-        contentHash: null,
-        message:
-          pendingHandoffs === 0
-            ? "Extension handoff state cleared for a new repository. Clear uploader state too, then run setup."
-            : `Cleared ${pendingHandoffs} pending handoff${pendingHandoffs === 1 ? "" : "s"} for a new repository. Clear uploader state too, then run setup.`,
-        action: "none",
-      });
-      return { ok: true, status: "destination_reset", snapshot: await this.storage.snapshot() };
+      if (this.client.resetDestination) {
+        const { clearedJobs } = await this.client.resetDestination();
+        await this.storage.recordOutcome({
+          status: "destination_reset",
+          lectureKey: null,
+          contentHash: null,
+          message:
+            clearedJobs === 0 && pendingHandoffs === 0
+              ? "Repository configuration and queue cleared. Enter a new repository to connect."
+              : `Cleared ${clearedJobs} queued job${clearedJobs === 1 ? "" : "s"} and ${pendingHandoffs} pending handoff${pendingHandoffs === 1 ? "" : "s"}. Enter a new repository to connect.`,
+          action: "none",
+        });
+      } else {
+        await this.storage.recordOutcome({
+          status: "destination_reset",
+          lectureKey: null,
+          contentHash: null,
+          message:
+            pendingHandoffs === 0
+              ? "Extension handoff state cleared for a new repository. Clear uploader state too, then run setup."
+              : `Cleared ${pendingHandoffs} pending handoff${pendingHandoffs === 1 ? "" : "s"} for a new repository. Clear uploader state too, then run setup.`,
+          action: "none",
+        });
+      }
+      return { ok: true, status: "destination_reset", snapshot: await this.snapshotWithDestination() };
     } catch (error) {
-      return { ...responseError(error), snapshot: await this.storage.snapshot() };
+      return { ...responseError(error), snapshot: await this.snapshotWithDestination() };
     }
   }
 
@@ -576,9 +690,9 @@ export class BackgroundCoordinator {
       const result = await this.client.retryJob(jobId);
       const status = result.status ?? result.errorCategory ?? "internal";
       if (result.result === "accepted") await this.handleStatusRequest();
-      return { ok: result.result === "accepted", status, message: statusLabel(status), snapshot: await this.storage.snapshot() };
+      return { ok: result.result === "accepted", status, message: statusLabel(status), snapshot: await this.snapshotWithDestination() };
     } catch (error) {
-      return { ...responseError(error), snapshot: await this.storage.snapshot() };
+      return { ...responseError(error), snapshot: await this.snapshotWithDestination() };
     }
   }
 
@@ -588,9 +702,9 @@ export class BackgroundCoordinator {
       const result = await this.client.discardJob(jobId);
       const status = result.status ?? result.errorCategory ?? "internal";
       if (result.result === "accepted") await this.handleStatusRequest();
-      return { ok: result.result === "accepted", status, message: statusLabel(status), snapshot: await this.storage.snapshot() };
+      return { ok: result.result === "accepted", status, message: statusLabel(status), snapshot: await this.snapshotWithDestination() };
     } catch (error) {
-      return { ...responseError(error), snapshot: await this.storage.snapshot() };
+      return { ...responseError(error), snapshot: await this.snapshotWithDestination() };
     }
   }
 

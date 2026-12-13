@@ -32,14 +32,14 @@
       <header class="header">
         <div>
           <h1>GitHub authorization</h1>
-          <p id="auth-status" class="muted" aria-live="polite">Waiting for the local uploader…</p>
+          <p id="auth-status" class="muted" aria-live="polite">Waiting for authorization code…</p>
         </div>
       </header>
 
       <section class="card" aria-live="polite">
         <h2>Your code</h2>
         <p id="auth-copy" class="muted">
-          Approve the lecture-transcripts app in the GitHub tab. This page never receives a credential.
+          Approve the Lecture Transcripts app on GitHub to authorize uploads to your selected repository.
         </p>
         <div id="auth-code-row" class="code-row">
           <code id="auth-code" class="code"></code>
@@ -51,10 +51,6 @@
         <p id="auth-fallback" class="muted">
           If the code is not prefilled on GitHub, copy it here and enter it at
           <code>github.com/login/device</code>.
-        </p>
-        <p id="auth-keychain" class="muted">
-          If macOS asks whether the local uploader may use the login keychain, choose
-          <strong>Always Allow</strong>.
         </p>
       </section>
     </main>

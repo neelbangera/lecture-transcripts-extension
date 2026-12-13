@@ -21,6 +21,7 @@ interface ExtensionManifest {
   content_scripts: Array<{ js: string[] }>;
   icons?: Record<string, string>;
   permissions?: string[];
+  host_permissions?: string[];
 }
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -72,6 +73,11 @@ describe("built extension smoke test", () => {
     ) as ExtensionManifest;
     expect(manifest.options_ui.open_in_tab).toBe(true);
     expect(manifest.permissions).toContain("notifications");
+    expect(manifest.permissions).toContain("unlimitedStorage");
+    expect(manifest.permissions).not.toContain("nativeMessaging");
+    expect(manifest.host_permissions).toContain("https://leccap.engin.umich.edu/*");
+    expect(manifest.host_permissions).toContain("https://github.com/*");
+    expect(manifest.host_permissions).toContain("https://api.github.com/*");
     const referenced = manifestReferencedFiles(manifest);
     for (const file of referenced) {
       expect(existsSync(join(outputRoot, file)), `missing ${file}`).toBe(true);

@@ -3,11 +3,11 @@
  *
  * The popup closes as soon as it opens another tab, so the device-flow
  * user_code must live on a page that survives focus loss. This page is opened
- * by the popup with `?code=&url=&expires=` and shows the code alongside the
- * GitHub approval link, with a manual-entry fallback for environments where
+ * by the popup with `?code=&url=&expires=&step=` and shows the code alongside
+ * the GitHub approval link, with a manual-entry fallback for environments where
  * the prefilled `?user_code=` query is stripped. GitHub is never opened
- * automatically: this page is the landing surface and the owner clicks
- * through to the approval page when ready.
+ * automatically: this page is the landing surface and the user clicks through
+ * to the approval page when ready.
  */
 
 import {
@@ -31,7 +31,6 @@ const authExpiry = element<HTMLParagraphElement>("auth-expiry");
 const authAnnounce = element<HTMLParagraphElement>("auth-announce");
 const authGitHubLink = element<HTMLAnchorElement>("auth-github-link");
 const authFallback = element<HTMLParagraphElement>("auth-fallback");
-const authKeychain = element<HTMLParagraphElement>("auth-keychain");
 
 let expiryTimer: ReturnType<typeof setInterval> | null = null;
 let announcedMilestone: ExpiryMilestone | null = null;
@@ -53,15 +52,18 @@ export function authPageParams(search: string): {
   code: string | null;
   url: string | null;
   expires: string | null;
+  step: string | null;
 } {
   const params = new URLSearchParams(search);
   const code = params.get("code");
   const url = params.get("url");
   const expires = params.get("expires");
+  const step = params.get("step");
   return {
     code: code && code.trim() !== "" ? code.trim() : null,
     url: url && url.trim() !== "" ? url.trim() : null,
     expires: expires && expires.trim() !== "" ? expires.trim() : null,
+    step: step && step.trim() !== "" ? step.trim() : null,
   };
 }
 
@@ -103,7 +105,7 @@ function flashButton(button: HTMLButtonElement, label: string): void {
 
 export function installAuthPage(search: string, options: { now?: () => number } = {}): void {
   const now = options.now ?? (() => Date.now());
-  const { code, url, expires } = authPageParams(search);
+  const { code, url, expires, step } = authPageParams(search);
 
   if (code) {
     authCode.textContent = code;
@@ -115,10 +117,15 @@ export function installAuthPage(search: string, options: { now?: () => number } 
     authStatus.textContent = "No code was supplied. Press Connect GitHub in the popup.";
   }
 
-  authCopy.textContent = code
-    ? "Approve the lecture-transcripts app on GitHub when you are ready. This page never receives a credential."
-    : "Start the connection from the extension popup to get a code.";
-  authKeychain.classList.toggle("hidden", !code);
+  if (!code) {
+    authCopy.textContent = "Start the connection from the extension popup to get a code.";
+  } else if (step === "discovery") {
+    authCopy.textContent =
+      "Step 1 of 2 (private repository): Approve on GitHub to look up your repository ID, then reopen the popup to finish connecting.";
+  } else {
+    authCopy.textContent =
+      "Approve the Lecture Transcripts app on GitHub when you are ready. Access stays limited to your selected repository.";
+  }
   authFallback.classList.toggle("hidden", !code);
 
   if (isSafeGitHubUrl(url)) {

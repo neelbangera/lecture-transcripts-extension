@@ -11,7 +11,7 @@
       <header class="header">
         <div>
           <h1>Lecture Transcripts</h1>
-          <p id="connection-summary" class="muted">Checking local uploader…</p>
+          <p id="connection-summary" class="muted">Checking status…</p>
         </div>
         <div class="header-actions">
           <button id="settings-button" class="icon-button" type="button" aria-label="Settings" title="Settings">
@@ -24,6 +24,34 @@
         </div>
       </header>
 
+      <section id="destination-setup" class="card hidden" aria-live="polite">
+        <h2 id="destination-setup-heading">GitHub repository</h2>
+        <p id="destination-setup-copy" class="muted">
+          Enter the repository (with at least one commit on <code>main</code>) where transcripts will be saved.
+        </p>
+        <div class="setup-row">
+          <input
+            id="destination-repo-input"
+            class="text-input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="GitHub repository"
+            placeholder="owner/lecture-transcripts"
+          />
+        </div>
+        <div class="setup-actions">
+          <button id="save-destination-button" class="button primary" type="button">Save &amp; Connect GitHub</button>
+          <a
+            id="install-app-link"
+            class="button secondary"
+            href="https://github.com/apps/lecture-transcripts-uploader/installations/new"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Install GitHub App</a>
+        </div>
+      </section>
+
       <section id="authorization" class="card hidden" aria-live="polite">
         <h2>Connect GitHub</h2>
         <p id="authorization-copy"></p>
@@ -34,24 +62,23 @@
         <p id="authorization-expiry" class="muted hidden" aria-live="off"></p>
         <p id="authorization-announce" class="visually-hidden" aria-live="polite"></p>
         <a id="authorization-link" class="button primary hidden" target="_blank" rel="noopener noreferrer">Open GitHub approval page</a>
-        <p id="authorization-keychain" class="muted">If macOS asks whether the local uploader may use the login keychain, choose <strong>Always Allow</strong>.</p>
       </section>
 
       <section class="actions" aria-label="Connection actions">
         <button id="connect-button" class="button primary" type="button">Connect GitHub</button>
         <button id="reset-button" class="button secondary" type="button">Reset connection</button>
-        <button id="reset-destination-button" class="button secondary" type="button">Reset for new repository</button>
+        <button id="reset-destination-button" class="button secondary" type="button">Change repository</button>
         <button id="refresh-button" class="button secondary" type="button">Refresh</button>
       </section>
 
       <p id="last-outcome" class="notice" aria-live="polite"></p>
 
-      <section class="card">
+      <section id="pending-section" class="card hidden">
         <div class="section-heading">
-          <h2>Pending handoffs</h2>
+          <h2>Pending captures</h2>
           <span id="pending-count" class="count">0</span>
         </div>
-        <p id="pending-copy" class="muted">No unacknowledged captures.</p>
+        <p id="pending-copy" class="muted">No pending captures.</p>
       </section>
 
       <section id="overflow-section" class="card hidden">
@@ -66,7 +93,7 @@
 
       <section class="card">
         <div class="section-heading">
-          <h2>Uploader queue</h2>
+          <h2>Upload queue</h2>
           <span id="queue-count" class="count">0</span>
         </div>
         <p id="queue-copy" class="muted">No uploads queued.</p>
@@ -77,11 +104,8 @@
       </section>
 
       <footer class="footer">
-        <span id="versions" class="muted">Extension — · Uploader —</span>
-        <span class="id-row">
-          <code id="extension-id" class="code muted">ID —</code>
-          <button id="copy-id-button" class="button secondary" type="button">Copy ID</button>
-        </span>
+        <span id="versions" class="muted">Extension —</span>
+        <span id="destination-badge" class="muted hidden"></span>
       </footer>
     </main>
     <script type="module" src="popup.js"></script>

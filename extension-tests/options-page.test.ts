@@ -16,6 +16,11 @@ import {
 } from "../extension/src/settings-storage";
 
 const OPTIONS_MARKUP = `<!doctype html><html><body>
+  <input id="github-repo-input" type="text" />
+  <input id="write-timestamped-toggle" type="checkbox" checked />
+  <input id="github-client-id-input" type="text" />
+  <button id="save-github-config" type="button"></button>
+  <p id="github-status" class="notice" aria-live="polite"></p>
   <p id="options-status" class="notice" aria-live="polite"></p>
   <ul id="options-errors" class="error-list hidden" aria-live="assertive"></ul>
   <section id="course-list" class="course-list"></section>

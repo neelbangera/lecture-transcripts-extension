@@ -2,18 +2,20 @@
   "manifest_version": 3,
   "name": "Lecture Transcripts",
   "version": "0.1.0",
-  "description": "Captures activated Leccap transcripts for the local GitHub uploader.",
+  "description": "Captures Leccap lecture transcripts and saves them to GitHub as Markdown.",
   "icons": {
     "128": "icons/icon128.png"
   },
   "permissions": [
     "alarms",
-    "nativeMessaging",
     "notifications",
-    "storage"
+    "storage",
+    "unlimitedStorage"
   ],
   "host_permissions": [
-    "https://leccap.engin.umich.edu/*"
+    "https://leccap.engin.umich.edu/*",
+    "https://github.com/*",
+    "https://api.github.com/*"
   ],
   "background": {
     "service_worker": "background.js",

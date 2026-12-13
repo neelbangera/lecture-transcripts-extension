@@ -2,7 +2,7 @@
   "name": "lecture-transcripts-extension",
   "version": "0.1.0",
   "private": true,
-  "description": "Personal Chrome extension and local uploader for saving activated Leccap lecture transcripts.",
+  "description": "Chromium browser extension that saves Leccap lecture transcripts directly to GitHub as Markdown.",
   "type": "module",
   "engines": {
     "node": ">=22"

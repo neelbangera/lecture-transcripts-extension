@@ -325,9 +325,12 @@ function formatCapturedAt(value: string | Date | undefined): string {
   return date.toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
-function getMappingForJob(job: Record<string, unknown>): CourseConfig | TranscriptJobValidationResult {
+function getMappingForJob(
+  job: Record<string, unknown>,
+  courseMappings?: readonly CourseConfig[],
+): CourseConfig | TranscriptJobValidationResult {
   try {
-    const mapping = getCourseMapping(job.courseName as string, job.term as string);
+    const mapping = getCourseMapping(job.courseName as string, job.term as string, courseMappings);
     if (mapping.courseName !== job.courseName) {
       return validationFailure(
         "rejected_invalid_schema",
@@ -365,7 +368,10 @@ function isExactLoadingMarker(value: string): boolean {
 }
 
 /** Validate an externally received, schema-shaped job without mutating it. */
-export function validateTranscriptJob(value: unknown): TranscriptJobValidationResult {
+export function validateTranscriptJob(
+  value: unknown,
+  courseMappings?: readonly CourseConfig[],
+): TranscriptJobValidationResult {
   if (!isObject(value)) {
     return validationFailure("rejected_invalid_schema", "TranscriptJob must be a JSON object");
   }
@@ -484,7 +490,7 @@ export function validateTranscriptJob(value: unknown): TranscriptJobValidationRe
     );
   }
 
-  const mappingResult = getMappingForJob(value);
+  const mappingResult = getMappingForJob(value, courseMappings);
   if (!isCourseConfig(mappingResult)) {
     return mappingResult;
   }
@@ -604,8 +610,11 @@ function isCourseConfig(value: CourseConfig | TranscriptJobValidationResult): va
 }
 
 /** Throw a typed error when a job is not valid. */
-export function assertValidTranscriptJob(value: unknown): TranscriptJob {
-  const result = validateTranscriptJob(value);
+export function assertValidTranscriptJob(
+  value: unknown,
+  courseMappings?: readonly CourseConfig[],
+): TranscriptJob {
+  const result = validateTranscriptJob(value, courseMappings);
   if (!result.valid) {
     throw new TranscriptJobValidationError(result.error);
   }
@@ -661,10 +670,13 @@ export function deriveTimestampedLecturePath(
 }
 
 /** Build, normalize, hash, canonicalize, and validate a wire-shaped job. */
-export function createTranscriptJob(input: TranscriptJobInput): TranscriptJob {
+export function createTranscriptJob(
+  input: TranscriptJobInput,
+  courseMappings?: readonly CourseConfig[],
+): TranscriptJob {
   let mapping: CourseConfig;
   try {
-    mapping = getCourseMapping(input.courseName, input.term);
+    mapping = getCourseMapping(input.courseName, input.term, courseMappings);
   } catch (error) {
     throw new TranscriptJobValidationError({
       code: "rejected_invalid_schema",
@@ -718,7 +730,7 @@ export function createTranscriptJob(input: TranscriptJobInput): TranscriptJob {
     contentHash: forms.contentHash,
   };
 
-  return assertValidTranscriptJob(job);
+  return assertValidTranscriptJob(job, courseMappings);
 }
 
 /** Alias kept explicit for callers that prefer a builder-style name. */

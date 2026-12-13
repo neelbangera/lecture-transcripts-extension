@@ -85,14 +85,21 @@ describe("auth page rendering", () => {
     return params.toString();
   }
 
-  it("shows the code card, expiry countdown, keychain note, and fallback copy", async () => {
+  it("shows the code card, expiry countdown, and fallback copy without macOS keychain instructions", async () => {
     const mod = await mountAuth(searchFor());
     mod.installAuthPage(query(searchFor()));
     expect(element("auth-code").textContent).toBe(CODE);
     expect(element("auth-code-row").classList.contains("hidden")).toBe(false);
     expect(element("auth-expiry").textContent).toContain("expires in");
-    expect(element("auth-keychain").textContent).toContain("Always Allow");
     expect(element("auth-fallback").textContent).toContain("github.com/login/device");
+    expect(dom.window.document.getElementById("auth-keychain")).toBeNull();
+  });
+
+  it("explains step 1 of 2 during private repository discovery", async () => {
+    const search = `${searchFor()}&step=discovery`;
+    const mod = await mountAuth(search);
+    mod.installAuthPage(query(search));
+    expect(element("auth-copy").textContent).toContain("Step 1 of 2");
   });
 
   it("does not auto-open GitHub and wires the guarded approval link", async () => {
@@ -143,6 +150,7 @@ describe("auth page rendering", () => {
       code: "ABCD-1234",
       url: null,
       expires: null,
+      step: null,
     });
     expect(mod.formatExpiry(null, Date.now())).toBe("Waiting for approval on GitHub…");
     expect(

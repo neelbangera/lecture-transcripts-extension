@@ -283,3 +283,19 @@
 .course-list-empty {
   margin-top: 12px;
 }
+
+.github-grid {
+  margin-top: 10px;
+}
+
+.advanced-details {
+  margin-top: 10px;
+}
+
+.advanced-details summary {
+  cursor: pointer;
+}
+
+.advanced-field {
+  margin-top: 8px;
+}

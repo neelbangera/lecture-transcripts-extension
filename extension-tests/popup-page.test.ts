@@ -314,12 +314,12 @@ describe("popup GitHub authorization UX", () => {
     expect(copiedTexts).toEqual(["ABCD-1234"]);
   });
 
-  it("shows the code card, expiry countdown, and keychain heads-up", async () => {
+  it("shows the code card and expiry countdown without macOS keychain instructions", async () => {
     await mountPopup(() => ({ ok: true, snapshot: authorizingSnapshot() }));
     expect(element("authorization-code-row").classList.contains("hidden")).toBe(false);
     expect(element("authorization-code").textContent).toBe("ABCD-1234");
     expect(element("authorization-expiry").textContent).toContain("expires in");
-    expect(element("authorization-keychain").textContent).toContain("Always Allow");
+    expect(dom.window.document.getElementById("authorization-keychain")).toBeNull();
   });
 
   it("copies the user code to the clipboard on demand", async () => {
@@ -397,21 +397,53 @@ describe("popup queue row naming", () => {
   });
 });
 
-describe("popup extension identity", () => {
-  it("shows the extension ID and copies it on demand", async () => {
-    await mountPopup(() => ({ ok: true, snapshot: makeSnapshot() }));
-    expect(element("extension-id").textContent).toBe(
-      "ID abcdefghijklmnopqrstuvwxyzabcdef",
-    );
-    element<HTMLButtonElement>("copy-id-button").click();
+describe("popup destination setup", () => {
+  it("shows the inline repository setup card when unconfigured and submits save + connect", async () => {
+    const sent: unknown[] = [];
+    await mountPopup((message) => {
+      sent.push(message);
+      return {
+        ok: true,
+        snapshot: {
+          ...makeSnapshot({ authState: "not_connected" }),
+          destination: null,
+        },
+      };
+    });
+    expect(element("destination-setup").classList.contains("hidden")).toBe(false);
+    const input = element<HTMLInputElement>("destination-repo-input");
+    input.value = "octocat/lecture-transcripts";
+    element<HTMLButtonElement>("save-destination-button").click();
     await settle();
-    expect(copiedTexts).toEqual(["abcdefghijklmnopqrstuvwxyzabcdef"]);
-    expect(element("copy-id-button").textContent).toBe("Copied");
+    expect(sent).toContainEqual({
+      type: "popup_save_destination",
+      repository: "octocat/lecture-transcripts",
+      connect: true,
+    });
+  });
+
+  it("shows the destination badge in the footer when configured", async () => {
+    await mountPopup(() => ({
+      ok: true,
+      snapshot: {
+        ...makeSnapshot(),
+        destination: {
+          owner: "octocat",
+          repo: "lecture-transcripts",
+          branch: "main",
+          repositoryId: 42,
+          writeTimestamped: true,
+          appInstallUrl: "https://github.com/apps/lecture-transcripts-uploader/installations/new",
+        },
+      },
+    }));
+    expect(element("destination-setup").classList.contains("hidden")).toBe(true);
+    expect(element("destination-badge").textContent).toBe("octocat/lecture-transcripts (main)");
   });
 });
 
 describe("popup destination reset", () => {
-  it("renders a distinct reset-for-new-repository action that clears handoffs", async () => {
+  it("renders a distinct change-repository action alongside connection reset", async () => {
     const seen: string[] = [];
     await mountPopup((message) => {
       seen.push(message.type);
@@ -422,7 +454,7 @@ describe("popup destination reset", () => {
       return { ok: true, snapshot: makeSnapshot() };
     });
     const button = element<HTMLButtonElement>("reset-destination-button");
-    expect(button.textContent).toMatch(/new repository/i);
+    expect(button.textContent).toMatch(/repository/i);
     // The connection-only reset stays distinct.
     expect(element("reset-button").textContent).toMatch(/reset connection/i);
     expect(seen).toContain("popup_snapshot");

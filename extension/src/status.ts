@@ -178,12 +178,23 @@ export interface OverflowNotice {
   displayTitle?: string | null;
 }
 
+export interface DestinationSummary {
+  owner: string;
+  repo: string;
+  branch: string;
+  repositoryId: number | null;
+  writeTimestamped: boolean;
+  appInstallUrl: string;
+  authPurpose?: "discovery" | "publish" | null;
+}
+
 export interface ExtensionSnapshot {
   uploader: UploaderStatus | null;
   pendingHandoffs: number;
   overflowNotices: OverflowNotice[];
   lastOutcome: LastOutcome | null;
   updatedAt: string;
+  destination?: DestinationSummary | null;
 }
 
 export interface LastOutcome {

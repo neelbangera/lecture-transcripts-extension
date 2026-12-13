@@ -1,13 +1,12 @@
 /**
- * Options page: edit the persisted course allowlist and behavior settings.
+ * Options page: edit the GitHub destination, persisted course allowlist, and
+ * behavior settings.
  *
- * Every save is validated with the same rules the content runtime applies, so
- * an invalid allowlist can never reach `chrome.storage.local`.  The page is
- * seeded from the stored mappings, or from the built-in Stage 0 allowlist
- * when storage is empty or invalid.  The two behavior toggles persist
- * immediately on change and show their stored values on load.
+ * Every save is validated with the same rules the runtime applies, so an
+ * invalid configuration can never reach `chrome.storage.local`.
  */
 
+import type { BackgroundResponse, ExtensionMessage } from "./background";
 import type { CourseConfig } from "./course-config";
 import {
   loadCourseMappings,
@@ -15,6 +14,14 @@ import {
   validateCourseMappings,
   type CourseMappingIssue,
 } from "./course-storage";
+import {
+  DEFAULT_GITHUB_APP_CLIENT_ID,
+  EXPECTED_BRANCH,
+  loadGitHubConfig,
+  parseRepositoryInput,
+  saveGitHubConfig,
+  validateClientId,
+} from "./github-config";
 import { loadSettings, saveSettings } from "./settings-storage";
 
 function element<T extends HTMLElement>(id: string): T {
@@ -22,6 +29,12 @@ function element<T extends HTMLElement>(id: string): T {
   if (!value) throw new Error(`missing options element: ${id}`);
   return value as T;
 }
+
+const githubRepoInput = element<HTMLInputElement>("github-repo-input");
+const writeTimestampedToggle = element<HTMLInputElement>("write-timestamped-toggle");
+const githubClientIdInput = element<HTMLInputElement>("github-client-id-input");
+const saveGitHubButton = element<HTMLButtonElement>("save-github-config");
+const githubStatus = element<HTMLParagraphElement>("github-status");
 
 const statusLine = element<HTMLParagraphElement>("options-status");
 const errorList = element<HTMLUListElement>("options-errors");
@@ -40,6 +53,121 @@ const SUCCESS_MESSAGE_MS = 3000;
 let dirty = false;
 let busy = false;
 let statusTimer: number | null = null;
+let githubStatusTimer: number | null = null;
+
+function runtimeSendMessage(message: ExtensionMessage): Promise<BackgroundResponse | null> {
+  const sendMessage = (
+    globalThis as {
+      chrome?: {
+        runtime?: {
+          sendMessage?: (
+            msg: ExtensionMessage,
+            cb: (response: BackgroundResponse) => void,
+          ) => void;
+        };
+      };
+    }
+  ).chrome?.runtime?.sendMessage;
+  if (!sendMessage) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      sendMessage(message, (response) => resolve(response ?? null));
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+function setGitHubStatus(message: string, success = false): void {
+  if (githubStatusTimer !== null) {
+    window.clearTimeout(githubStatusTimer);
+    githubStatusTimer = null;
+  }
+  githubStatus.textContent = message;
+  githubStatus.classList.toggle("notice-success", success);
+  githubStatus.classList.toggle("notice-error", !success && message !== "");
+  if (success) {
+    githubStatusTimer = window.setTimeout(() => {
+      githubStatusTimer = null;
+      githubStatus.textContent = "";
+      githubStatus.classList.remove("notice-success");
+    }, SUCCESS_MESSAGE_MS);
+  }
+}
+
+async function loadGitHubDestination(): Promise<void> {
+  const cfg = await loadGitHubConfig();
+  if (!cfg) {
+    githubRepoInput.value = "";
+    writeTimestampedToggle.checked = true;
+    githubClientIdInput.value = "";
+    return;
+  }
+  githubRepoInput.value = `${cfg.owner}/${cfg.repo}`;
+  writeTimestampedToggle.checked = cfg.writeTimestamped;
+  githubClientIdInput.value =
+    cfg.githubAppClientId === DEFAULT_GITHUB_APP_CLIENT_ID ? "" : cfg.githubAppClientId;
+}
+
+async function saveGitHubDestination(): Promise<void> {
+  const rawRepo = githubRepoInput.value.trim();
+  const rawClientId = githubClientIdInput.value.trim();
+  const writeTimestamped = writeTimestampedToggle.checked;
+
+  saveGitHubButton.disabled = true;
+  githubRepoInput.disabled = true;
+  writeTimestampedToggle.disabled = true;
+  githubClientIdInput.disabled = true;
+  try {
+    const { owner, repo } = parseRepositoryInput(rawRepo);
+    const clientId = validateClientId(rawClientId || DEFAULT_GITHUB_APP_CLIENT_ID);
+
+    const viaWorker = await runtimeSendMessage({
+      type: "popup_save_destination",
+      repository: `${owner}/${repo}`,
+      githubAppClientId: clientId,
+      writeTimestamped,
+      connect: false,
+    });
+    if (viaWorker !== null) {
+      if (!viaWorker.ok) {
+        setGitHubStatus(`Not saved: ${viaWorker.message ?? "Unable to save repository."}`);
+        return;
+      }
+      setGitHubStatus(`Saved ✓ (${owner}/${repo})`, true);
+      return;
+    }
+
+    const existing = await loadGitHubConfig();
+    const sameRepo =
+      existing !== null &&
+      existing.owner.toLowerCase() === owner.toLowerCase() &&
+      existing.repo.toLowerCase() === repo.toLowerCase() &&
+      existing.githubAppClientId === clientId;
+
+    await saveGitHubConfig({
+      schemaVersion: 1,
+      githubAppClientId: clientId,
+      owner,
+      repo,
+      repositoryId: sameRepo ? existing.repositoryId : null,
+      branch: EXPECTED_BRANCH,
+      writeTimestamped,
+    });
+    setGitHubStatus(`Saved ✓ (${owner}/${repo})`, true);
+  } catch (error) {
+    setGitHubStatus(
+      error instanceof Error
+        ? `Not saved: ${error.message}`
+        : "Not saved: repository configuration is invalid.",
+    );
+  } finally {
+    saveGitHubButton.disabled = false;
+    githubRepoInput.disabled = false;
+    writeTimestampedToggle.disabled = false;
+    githubClientIdInput.disabled = false;
+  }
+}
 
 function termOptions(existing: readonly string[] = []): string[] {
   const currentYear = new Date().getFullYear();
@@ -405,6 +533,7 @@ async function saveSettingsToggles(): Promise<void> {
   }
 }
 
+saveGitHubButton.addEventListener("click", () => void saveGitHubDestination());
 addButton.addEventListener("click", () => {
   courseList.append(createCourseCard());
   refreshEmptyState();
@@ -415,5 +544,6 @@ reloadButton.addEventListener("click", () => void reload());
 autoCaptureToggle.addEventListener("change", () => void saveSettingsToggles());
 notificationsToggle.addEventListener("change", () => void saveSettingsToggles());
 
+void loadGitHubDestination();
 void reload();
 void loadSettingsToggles();

@@ -13,6 +13,7 @@ import {
   type RemoteFileKind,
   type UploaderStatus,
 } from "./status";
+import type { CourseConfig } from "./course-config";
 import { validateTranscriptJob, type TranscriptJob } from "./transcript-job";
 
 export const PROTOCOL_VERSION = 1 as const;
@@ -203,8 +204,11 @@ function utf8Bytes(value: string): number {
   return new TextEncoder().encode(value).byteLength;
 }
 
-export function isNativeTranscriptJob(value: unknown): value is NativeTranscriptJob {
-  return validateTranscriptJob(value).valid;
+export function isNativeTranscriptJob(
+  value: unknown,
+  courseMappings?: readonly CourseConfig[],
+): value is NativeTranscriptJob {
+  return validateTranscriptJob(value, courseMappings).valid;
 }
 
 export function isNativeRequest(value: unknown): value is NativeRequest {

@@ -196,10 +196,14 @@ function assertCourseMappings(): void {
 assertCourseMappings();
 
 /** Return the exact allowlisted course/term mapping, or fail closed. */
-export function getCourseMapping(courseText: string, term: string): CourseConfig {
+export function getCourseMapping(
+  courseText: string,
+  term: string,
+  mappings: readonly CourseConfig[] = COURSE_MAPPINGS,
+): CourseConfig {
   const normalizedCourse = normalizeCourseLabel(courseText);
   const normalizedTerm = normalizeTerm(term);
-  const mapping = COURSE_MAPPINGS.find(
+  const mapping = mappings.find(
     (candidate) =>
       (candidate.pageCourseText === normalizedCourse || candidate.courseName === normalizedCourse) &&
       candidate.supportedTerms.some((supportedTerm) => normalizeTerm(supportedTerm) === normalizedTerm),
@@ -209,7 +213,7 @@ export function getCourseMapping(courseText: string, term: string): CourseConfig
     return mapping;
   }
 
-  const knownCourse = COURSE_MAPPINGS.some(
+  const knownCourse = mappings.some(
     (candidate) =>
       candidate.pageCourseText === normalizedCourse || candidate.courseName === normalizedCourse,
   );

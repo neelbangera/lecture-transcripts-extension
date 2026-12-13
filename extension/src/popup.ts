@@ -1,4 +1,5 @@
 import type { BackgroundResponse, ExtensionMessage } from "./background";
+import { DEFAULT_GITHUB_APP_INSTALL_URL } from "./github-config";
 import {
   canDiscardJob,
   canRetryJob,
@@ -17,11 +18,11 @@ import {
   formatLectureDate,
   identityFromSummary,
   statusLabel,
+  type DestinationSummary,
   type ExpiryMilestone,
   type ExtensionSnapshot,
   type JobSummary,
   type OverflowNotice,
-  type QueueStatus,
   type UploaderStatus,
 } from "./status";
 import { canOpenOptionsPage, openOptionsPage } from "./settings-actions";
@@ -52,6 +53,12 @@ function element<T extends HTMLElement>(id: string): T {
 
 const connectionSummary = element<HTMLParagraphElement>("connection-summary");
 const drainState = element<HTMLSpanElement>("drain-state");
+const destinationSetup = element<HTMLElement>("destination-setup");
+const destinationSetupHeading = element<HTMLHeadingElement>("destination-setup-heading");
+const destinationSetupCopy = element<HTMLParagraphElement>("destination-setup-copy");
+const destinationRepoInput = element<HTMLInputElement>("destination-repo-input");
+const saveDestinationButton = element<HTMLButtonElement>("save-destination-button");
+const installAppLink = element<HTMLAnchorElement>("install-app-link");
 const authorization = element<HTMLElement>("authorization");
 const authorizationCopy = element<HTMLParagraphElement>("authorization-copy");
 const authorizationCodeRow = element<HTMLElement>("authorization-code-row");
@@ -60,13 +67,13 @@ const copyCodeButton = element<HTMLButtonElement>("copy-code-button");
 const authorizationExpiry = element<HTMLParagraphElement>("authorization-expiry");
 const authorizationAnnounce = element<HTMLParagraphElement>("authorization-announce");
 const authorizationLink = element<HTMLAnchorElement>("authorization-link");
-const authorizationKeychain = element<HTMLParagraphElement>("authorization-keychain");
 const connectButton = element<HTMLButtonElement>("connect-button");
 const resetButton = element<HTMLButtonElement>("reset-button");
 const resetDestinationButton = element<HTMLButtonElement>("reset-destination-button");
 const refreshButton = element<HTMLButtonElement>("refresh-button");
 const settingsButton = element<HTMLButtonElement>("settings-button");
 const lastOutcome = element<HTMLParagraphElement>("last-outcome");
+const pendingSection = element<HTMLElement>("pending-section");
 const pendingCount = element<HTMLSpanElement>("pending-count");
 const pendingCopy = element<HTMLParagraphElement>("pending-copy");
 const overflowSection = element<HTMLElement>("overflow-section");
@@ -80,12 +87,12 @@ const clearUploadedButton = element<HTMLButtonElement>("clear-uploaded-button");
 const clearConflictsButton = element<HTMLButtonElement>("clear-conflicts-button");
 const loadMoreButton = element<HTMLButtonElement>("load-more-button");
 const versions = element<HTMLSpanElement>("versions");
-const extensionId = element<HTMLElement>("extension-id");
-const copyIdButton = element<HTMLButtonElement>("copy-id-button");
+const destinationBadge = element<HTMLSpanElement>("destination-badge");
 
 let loadedJobs: JobSummary[] = [];
 let nextBeforeJobId: number | null = null;
 let loading = false;
+let currentDestination: DestinationSummary | null | undefined = undefined;
 /** Challenges whose auth page has already been opened this popup session. */
 const openedChallenges = new Set<string>();
 let expiryTimer: ReturnType<typeof setInterval> | null = null;
@@ -152,6 +159,8 @@ function setBusy(value: boolean): void {
   resetButton.disabled = value;
   resetDestinationButton.disabled = value;
   refreshButton.disabled = value;
+  saveDestinationButton.disabled = value;
+  destinationRepoInput.disabled = value;
   clearUploadedButton.disabled = value;
   clearConflictsButton.disabled = value;
   clearNoticesButton.disabled = value;
@@ -182,7 +191,11 @@ function openExternal(url: string): void {
   }
 }
 
-function authPageUrl(auth: UploaderStatus["authorization"], link: string | null): string | null {
+function authPageUrl(
+  auth: UploaderStatus["authorization"],
+  link: string | null,
+  step: "discovery" | "publish" | null,
+): string | null {
   const base =
     chromeApi?.runtime?.getURL?.("auth.html") ??
     (() => {
@@ -197,6 +210,7 @@ function authPageUrl(auth: UploaderStatus["authorization"], link: string | null)
   if (auth.userCode) params.set("code", auth.userCode);
   if (link) params.set("url", link);
   if (auth.expiresAt) params.set("expires", auth.expiresAt);
+  if (step === "discovery") params.set("step", "discovery");
   const query = params.toString();
   return query === "" ? base : `${base}?${query}`;
 }
@@ -274,7 +288,39 @@ function renderExpiry(expiresAt: string | null): void {
   }
 }
 
-function renderAuthorization(status: UploaderStatus | null): void {
+function renderDestinationSetup(
+  status: UploaderStatus | null,
+  destination: DestinationSummary | null | undefined,
+): void {
+  const needsSetup = destination === null;
+  const unavailable = status?.authState === "target_repository_unavailable";
+  const show = needsSetup || unavailable;
+  destinationSetup.classList.toggle("hidden", !show);
+  if (!show) return;
+
+  const installUrl = destination?.appInstallUrl ?? DEFAULT_GITHUB_APP_INSTALL_URL;
+  if (isSafeGitHubUrl(installUrl)) {
+    installAppLink.href = installUrl;
+  }
+
+  if (unavailable && destination) {
+    destinationSetupHeading.textContent = "Check repository access";
+    destinationSetupCopy.textContent =
+      `Install the Lecture Transcripts GitHub App on ${destination.owner}/${destination.repo}, confirm main has at least one commit, then click Save & Connect GitHub.`;
+    if (destinationRepoInput.value.trim() === "") {
+      destinationRepoInput.value = `${destination.owner}/${destination.repo}`;
+    }
+  } else {
+    destinationSetupHeading.textContent = "Set up GitHub repository";
+    destinationSetupCopy.textContent =
+      "1. Install the GitHub App on your transcripts repo (must have at least one commit on main). 2. Enter OWNER/REPO below and click Save & Connect GitHub.";
+  }
+}
+
+function renderAuthorization(
+  status: UploaderStatus | null,
+  destination: DestinationSummary | null | undefined,
+): void {
   const auth = status?.authorization;
   if (!status || status.authState !== "authorizing" || !auth) {
     authorization.classList.add("hidden");
@@ -283,16 +329,17 @@ function renderAuthorization(status: UploaderStatus | null): void {
     authorizationCode.textContent = "";
     authorizationLink.classList.add("hidden");
     authorizationLink.removeAttribute("href");
-    authorizationKeychain.classList.add("hidden");
     stopExpiryCountdown();
     return;
   }
 
   authorization.classList.remove("hidden");
-  authorizationKeychain.classList.remove("hidden");
+  const isDiscovery = destination?.authPurpose === "discovery";
   authorizationCopy.textContent = auth.userCode
-    ? "Your code page is open in a new tab. Approve the lecture-transcripts app on GitHub when you are ready. This popup never receives a credential."
-    : "Finish the GitHub authorization in your browser. The local uploader owns the credential.";
+    ? isDiscovery
+      ? "Step 1 of 2 (private repository): Approve on GitHub to look up your repository, then approve once more for publishing access."
+      : "Your code page is open in a new tab. Approve the Lecture Transcripts app on GitHub when you are ready."
+    : "Finish the GitHub authorization in your browser.";
 
   if (auth.userCode) {
     authorizationCode.textContent = auth.userCode;
@@ -324,7 +371,7 @@ function renderAuthorization(status: UploaderStatus | null): void {
         if (copied) flashButton(copyCodeButton, "Copied");
       });
     }
-    const target = authPageUrl(auth, safeLink);
+    const target = authPageUrl(auth, safeLink, destination?.authPurpose ?? null);
     if (target) {
       openExternal(target);
     } else if (safeLink) {
@@ -495,16 +542,37 @@ function renderJobs(status: UploaderStatus | null, append = false): void {
 
 function render(snapshot: ExtensionSnapshot, append = false): void {
   const status = snapshot.uploader;
-  connectionSummary.textContent = status ? statusLabel(status.authState) : "Local uploader not connected";
+  currentDestination = snapshot.destination;
+  const repoLabel = currentDestination
+    ? `${currentDestination.owner}/${currentDestination.repo}`
+    : null;
+
+  if (currentDestination === null) {
+    connectionSummary.textContent = "Choose a GitHub repository to start";
+  } else if (status) {
+    connectionSummary.textContent = repoLabel
+      ? `${statusLabel(status.authState)} · ${repoLabel}`
+      : statusLabel(status.authState);
+  } else {
+    connectionSummary.textContent = "GitHub is not connected";
+  }
+
   drainState.textContent = status?.drainState ?? "idle";
-  versions.textContent = `Extension ${status?.extensionVersion ?? "—"} · Uploader ${status?.uploaderVersion ?? "—"}`;
-  const runtimeId = chromeApi?.runtime?.id;
-  extensionId.textContent = runtimeId ? `ID ${runtimeId}` : "ID —";
-  copyIdButton.classList.toggle("hidden", !runtimeId);
+  versions.textContent = `Extension ${status?.extensionVersion ?? "—"}`;
+  if (repoLabel && currentDestination) {
+    destinationBadge.textContent = `${repoLabel} (${currentDestination.branch})`;
+    destinationBadge.classList.remove("hidden");
+  } else {
+    destinationBadge.textContent = "";
+    destinationBadge.classList.add("hidden");
+  }
+
+  pendingSection.classList.toggle("hidden", snapshot.pendingHandoffs === 0);
   pendingCount.textContent = String(snapshot.pendingHandoffs);
   pendingCopy.textContent = snapshot.pendingHandoffs > 0
-    ? "Captured, not yet acknowledged by the uploader. The outbox replays automatically."
-    : "Every capture has been acknowledged by the uploader.";
+    ? "Captured and waiting to enter the upload queue."
+    : "No pending captures.";
+
   setOutcome(
     snapshot.lastOutcome
       ? `${statusLabel(snapshot.lastOutcome.status)}${snapshot.lastOutcome.lectureKey ? ` · ${snapshot.lastOutcome.lectureKey}` : ""}`
@@ -512,7 +580,12 @@ function render(snapshot: ExtensionSnapshot, append = false): void {
     snapshot.lastOutcome ? outcomeVariant(snapshot.lastOutcome.status) : "info",
   );
   connectButton.textContent = status?.authState === "connected" ? "Reconnect GitHub" : "Connect GitHub";
-  renderAuthorization(status);
+  connectButton.classList.toggle("hidden", currentDestination === null);
+  resetButton.classList.toggle("hidden", currentDestination === null);
+  resetDestinationButton.classList.toggle("hidden", currentDestination === null);
+
+  renderDestinationSetup(status, currentDestination);
+  renderAuthorization(status, currentDestination);
   renderOverflow(snapshot.overflowNotices);
   renderJobs(status, append);
 }
@@ -543,8 +616,35 @@ async function loadMore(): Promise<void> {
   }
 }
 
+async function saveAndConnectDestination(): Promise<void> {
+  if (loading) return;
+  const repository = destinationRepoInput.value.trim();
+  if (!repository) {
+    setOutcome("Enter a repository like owner/lecture-transcripts.", "error");
+    destinationRepoInput.focus();
+    return;
+  }
+  setBusy(true);
+  try {
+    const response = await send({
+      type: "popup_save_destination",
+      repository,
+      connect: true,
+    });
+    if (response.snapshot) render(response.snapshot);
+    if (!response.ok && response.message) setOutcome(response.message, "error");
+  } finally {
+    setBusy(false);
+  }
+}
+
 async function connect(): Promise<void> {
   if (loading) return;
+  if (currentDestination === null) {
+    destinationRepoInput.focus();
+    setOutcome("Enter a GitHub repository first.", "warn");
+    return;
+  }
   setBusy(true);
   try {
     const response = await send({ type: "popup_connect" });
@@ -560,18 +660,17 @@ async function resetDestination(): Promise<void> {
   const queued = loadedJobs.length;
   const pending = pendingCount.textContent ?? "0";
   const message =
-    `Reset extension handoff state for a new repository?\n\n` +
-    `Pending handoffs: ${pending}. Uploader rows loaded: ${queued}.\n` +
-    `Before this: turn OFF Automatic capture in Settings, drain the uploader queue to the OLD repository ` +
-    `(or discard local rows / run uninstall --reset for uploader state).\n` +
-    `This clears pending handoffs, derived identities, notices, and status. It never deletes GitHub files.`;
+    `Switch to a new GitHub repository?\n\n` +
+    `Pending captures: ${pending}. Queued/history rows loaded: ${queued}.\n` +
+    `Turn OFF Automatic capture in Settings first.\n` +
+    `This clears the local queue, saved GitHub connection, and repository setting so old captures cannot land in a new repository. It never deletes GitHub files.`;
   if (!window.confirm(message)) return;
   setBusy(true);
   try {
     const response = await send({ type: "popup_reset_destination" });
     if (response.snapshot) render(response.snapshot);
     if (!response.ok && response.message) setOutcome(response.message, "error");
-    else if (response.ok) setOutcome("Handoff state cleared. Clear uploader state too, then run setup for the new repository.", "success");
+    else if (response.ok) setOutcome("Repository cleared. Enter your new repository above.", "success");
   } finally {
     setBusy(false);
   }
@@ -668,6 +767,13 @@ async function clearNotices(count: number): Promise<void> {
 }
 
 connectButton.addEventListener("click", () => void connect());
+saveDestinationButton.addEventListener("click", () => void saveAndConnectDestination());
+destinationRepoInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    void saveAndConnectDestination();
+  }
+});
 resetButton.addEventListener("click", () => void reset());
 resetDestinationButton.addEventListener("click", () => void resetDestination());
 refreshButton.addEventListener("click", () => void refresh());
@@ -680,13 +786,6 @@ copyCodeButton.addEventListener("click", () => {
   if (!code) return;
   void copyText(code).then((copied) => {
     flashButton(copyCodeButton, copied ? "Copied" : "Copy failed");
-  });
-});
-copyIdButton.addEventListener("click", () => {
-  const id = chromeApi?.runtime?.id;
-  if (!id) return;
-  void copyText(id).then((copied) => {
-    flashButton(copyIdButton, copied ? "Copied" : "Copy failed");
   });
 });
 

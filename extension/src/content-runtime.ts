@@ -382,19 +382,22 @@ export function createContentRuntimeParser(
         }
       }
       try {
-        const job = createTranscriptJob({
-          kind: parsed.kind,
-          courseName: parsed.courseName,
-          courseSlug: parsed.courseSlug,
-          term: parsed.term,
-          lectureNumber: parsed.lectureNumber,
-          lectureDate: parsed.lectureDate,
-          displayTitle: parsed.displayTitle,
-          sourceUrl: parsed.sourceUrl,
-          capturedAt,
-          transcript: parsed.transcript,
-          timestampedTranscript: parsed.timestampedTranscript,
-        });
+        const job = createTranscriptJob(
+          {
+            kind: parsed.kind,
+            courseName: parsed.courseName,
+            courseSlug: parsed.courseSlug,
+            term: parsed.term,
+            lectureNumber: parsed.lectureNumber,
+            lectureDate: parsed.lectureDate,
+            displayTitle: parsed.displayTitle,
+            sourceUrl: parsed.sourceUrl,
+            capturedAt,
+            transcript: parsed.transcript,
+            timestampedTranscript: parsed.timestampedTranscript,
+          },
+          courseMappings,
+        );
         return { ok: true, value: job, numberSource: parsed.numberSource };
       } catch (error) {
         console.log(
