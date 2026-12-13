@@ -74,16 +74,10 @@ const discussionHtml = lectureHtml.replace(
 
 const pageSelectors = toPageSelectors(selectorsFixture);
 
-const realSetImmediate = (
-  globalThis as unknown as {
-    setImmediate: (callback: () => void) => unknown;
-  }
-).setImmediate;
+const realSetTimeout = globalThis.setTimeout;
 
-async function flushMacrotasks(): Promise<void> {
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    await new Promise<void>((resolve) => realSetImmediate(resolve));
-  }
+async function waitForThreadpool(): Promise<void> {
+  await new Promise<void>((resolve) => realSetTimeout(resolve, 10));
 }
 
 type BuildJob = ContentScriptParser<TranscriptJob>["buildJob"];
@@ -626,12 +620,11 @@ describe("content coordinator activation", () => {
       statuses,
     );
 
-    await vi.advanceTimersByTimeAsync(STABILITY_DEBOUNCE_MS);
-    await flushMacrotasks();
-    await vi.advanceTimersByTimeAsync(STABILITY_DEBOUNCE_MS);
-    await flushMacrotasks();
-    await vi.advanceTimersByTimeAsync(100);
-    await flushMacrotasks();
+    for (let step = 0; step < 50 && controller.getStatus() !== "handoff_pending"; step += 1) {
+      await waitForThreadpool();
+      await vi.advanceTimersByTimeAsync(STABILITY_DEBOUNCE_MS);
+    }
+    await waitForThreadpool();
 
     expect(controller.getStatus()).toBe("handoff_pending");
     expect(fetchCalls).toEqual([OVERVIEW_URL]);
