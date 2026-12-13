@@ -2,8 +2,8 @@
 #
 # Trigger: version tags like v0.1.0. Runs on ubuntu-latest with Node.js 22 only
 # (no macOS runner, Go, or Xcode required), runs typecheck and tests, builds
-# dist/extension, packages lecture-transcripts-extension-v<VERSION>.zip +
-# SHA256SUMS, and uploads them to a GitHub Release.
+# dist/extension, packages lecture-transcripts-extension-v<VERSION>.zip, and
+# uploads it to a GitHub Release.
 
 name: release
 
@@ -55,7 +55,6 @@ jobs:
           mkdir -p dist/release
           asset="lecture-transcripts-extension-v${version}.zip"
           (cd dist/extension && zip -q -r -X "../release/${asset}" . -x '*.DS_Store*')
-          (cd dist/release && sha256sum "${asset}" > SHA256SUMS)
           ls -la dist/release
 
       - name: Publish release
@@ -65,7 +64,6 @@ jobs:
           generate_release_notes: false
           files: |
             dist/release/lecture-transcripts-extension-v*.zip
-            dist/release/SHA256SUMS
           body: |
             Pure Chromium browser extension — no native helper, Go, Xcode, or terminal scripts required.
 
