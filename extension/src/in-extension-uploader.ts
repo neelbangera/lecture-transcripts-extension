@@ -278,7 +278,7 @@ export class InExtensionUploader implements UploaderClient {
     await this.recoverAndPromote();
 
     if (this.auth.getState() === "authorizing") {
-      await this.pollOnce();
+      await this.pollIfDue();
     }
     if (this.auth.getState() === "connected") {
       await this.drainQueue();
@@ -373,7 +373,7 @@ export class InExtensionUploader implements UploaderClient {
     await this.recoverAndPromote();
 
     if (this.auth.getState() === "authorizing") {
-      await this.pollOnce();
+      await this.pollIfDue();
     }
     if (this.auth.getState() === "connected") {
       await this.drainQueue();
@@ -506,6 +506,15 @@ export class InExtensionUploader implements UploaderClient {
     await this.queue.promoteDueRetries(nowMs);
   }
 
+  private async pollIfDue(): Promise<void> {
+    if (this.auth.getState() !== "authorizing") return;
+    if (!this.auth.isPollDue()) {
+      this.schedulePollTimer();
+      return;
+    }
+    await this.pollOnce();
+  }
+
   private async pollOnce(): Promise<void> {
     if (this.polling) return;
     this.polling = true;
@@ -527,12 +536,14 @@ export class InExtensionUploader implements UploaderClient {
   }
 
   private schedulePollTimer(): void {
-    if (this.disablePollTimer || this.pollTimer !== null) return;
-    const delayMs = this.auth.getPollIntervalMs();
+    if (this.disablePollTimer) return;
+    this.stopPollTimer();
+    if (this.auth.getState() !== "authorizing") return;
+    const delayMs = Math.max(100, this.auth.getNextPollDelayMs());
     this.pollTimer = setTimeout(() => {
       this.pollTimer = null;
       if (this.auth.getState() === "authorizing") {
-        void this.pollOnce();
+        void this.pollIfDue();
       }
     }, delayMs);
   }

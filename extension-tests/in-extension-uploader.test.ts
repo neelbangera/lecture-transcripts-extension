@@ -433,6 +433,98 @@ describe("GitHubAuthManager Device Flow", () => {
     expect(await auth.poll()).toBe("connected");
     expect(await auth.authorizationHeader()).toBe("Bearer ghu_scoped_publish");
   });
+
+  it("enforces device-flow poll intervals across statusRequest, pollAndDrain, and slow_down", async () => {
+    const area = new MemoryStorageArea();
+    let nowMs = Date.parse("2026-09-20T12:00:00.750Z");
+    let tokenPolls = 0;
+
+    const fetchFn: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url === "https://api.github.com/repos/octocat/notes") {
+        return jsonResponse({ id: 5555, full_name: "octocat/notes" });
+      }
+      if (url === "https://api.github.com/repos/octocat/notes/contents?ref=main") {
+        return jsonResponse([]);
+      }
+      if (url === "https://github.com/login/device/code") {
+        return jsonResponse({
+          device_code: "dev-rate-1",
+          user_code: "RATE-1234",
+          verification_uri: "https://github.com/login/device",
+          expires_in: 900,
+          interval: 5,
+        });
+      }
+      if (url === "https://github.com/login/oauth/access_token") {
+        tokenPolls += 1;
+        if (tokenPolls === 1) {
+          return jsonResponse({ error: "authorization_pending" });
+        }
+        if (tokenPolls === 2) {
+          return jsonResponse({ error: "slow_down", interval: 10 });
+        }
+        return jsonResponse({
+          access_token: "ghu_rate_ok",
+          refresh_token: "ghr_rate_ok",
+          token_type: "bearer",
+          expires_in: 28800,
+        });
+      }
+      return jsonResponse({}, 404);
+    };
+
+    const uploader = new InExtensionUploader({
+      storageArea: area,
+      fetchFn,
+      now: () => nowMs,
+      disablePollTimer: true,
+    });
+    await uploader.saveDestination({ repository: "octocat/notes" });
+    const started = await uploader.connect("0.1.0");
+    expect(started.authState).toBe("authorizing");
+    expect(tokenPolls).toBe(0);
+
+    // Repeated status checks and alarm drains before the 5s interval do not poll GitHub.
+    await uploader.statusRequest();
+    await uploader.pollAndDrain();
+    nowMs += 4_999;
+    await uploader.statusRequest();
+    expect(tokenPolls).toBe(0);
+
+    // At exactly 5s, poll #1 runs and schedules nextPollAt +5s.
+    nowMs += 1;
+    await uploader.statusRequest();
+    expect(tokenPolls).toBe(1);
+
+    // Calling again immediately or at +4s does not double-poll.
+    await uploader.pollAndDrain();
+    nowMs += 4_000;
+    await uploader.statusRequest();
+    expect(tokenPolls).toBe(1);
+
+    // At +5s after poll #1, poll #2 gets slow_down (interval: 10).
+    nowMs += 1_000;
+    await uploader.statusRequest();
+    expect(tokenPolls).toBe(2);
+
+    // Before 10s elapses, no poll fires — even after a service-worker restart restoring from storage.
+    nowMs += 9_999;
+    const restarted = new InExtensionUploader({
+      storageArea: area,
+      fetchFn,
+      now: () => nowMs,
+      disablePollTimer: true,
+    });
+    await restarted.statusRequest();
+    expect(tokenPolls).toBe(2);
+
+    // At 10s after slow_down, poll #3 succeeds.
+    nowMs += 1;
+    const connected = await restarted.statusRequest();
+    expect(tokenPolls).toBe(3);
+    expect(connected.authState).toBe("connected");
+  });
 });
 
 describe("UploadQueue semantics", () => {
@@ -533,7 +625,7 @@ describe("InExtensionUploader + BackgroundCoordinator end-to-end", () => {
     const sender = { id: "ext-1" };
     const leccapSender = { id: "ext-1", url: "https://leccap.engin.umich.edu/leccap/player/r/lecture-1" };
 
-    // 1. Save repository + start Device Flow.
+    // 1. Save repository + start Device Flow (must not poll GitHub before interval elapses).
     const saved = await coordinator.handleMessage(
       {
         type: "popup_save_destination",
@@ -545,7 +637,14 @@ describe("InExtensionUploader + BackgroundCoordinator end-to-end", () => {
     expect(saved.ok).toBe(true);
     expect(saved.snapshot?.destination?.owner).toBe("octocat");
     expect(saved.snapshot?.destination?.repo).toBe("lecture-notes");
-    expect(saved.snapshot?.uploader?.authState).toBe("connected");
+    expect(saved.snapshot?.uploader?.authState).toBe("authorizing");
+    expect(saved.snapshot?.uploader?.authorization.userCode).toBe("E2E1-2345");
+
+    // Advance past the 5s device-flow poll interval to complete authorization.
+    nowMs += 5_000;
+    const connected = await coordinator.handleMessage({ type: "popup_status" }, sender);
+    expect(connected.ok).toBe(true);
+    expect(connected.snapshot?.uploader?.authState).toBe("connected");
 
     // 2. Capture a lecture transcript -> uploads both plain and timestamped files directly to GitHub.
     const capture = await coordinator.handleMessage(

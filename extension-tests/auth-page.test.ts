@@ -163,4 +163,136 @@ describe("auth page rendering", () => {
     expect(mod.isSafeGitHubUrl("https://example.com/")).toBe(false);
     expect(mod.isSafeGitHubUrl("not a url")).toBe(false);
   });
+
+  it("live-updates from private-repo Step 1 discovery to Step 2 publish and then connected", async () => {
+    const search = `${searchFor({ code: "STEP-1111", url: "https://github.com/login/device?user_code=STEP-1111" })}&step=discovery`;
+    const mod = await mountAuth(search);
+
+    const listeners: Array<(changes: Record<string, unknown>, areaName: string) => void> = [];
+    const sentMessages: string[] = [];
+    let currentSnapshot: Record<string, unknown> = {
+      uploader: {
+        authState: "authorizing",
+        authorization: {
+          userCode: "STEP-1111",
+          verificationUri: "https://github.com/login/device",
+          verificationUriComplete: "https://github.com/login/device?user_code=STEP-1111",
+          expiresAt: EXPIRES,
+        },
+      },
+      destination: {
+        owner: "octocat",
+        repo: "private-notes",
+        branch: "main",
+        repositoryId: null,
+        writeTimestamped: true,
+        appInstallUrl: "https://github.com/apps/lecture-transcripts-uploader/installations/new",
+        authPurpose: "discovery",
+      },
+    };
+
+    const globals = globalThis as Record<string, unknown>;
+    globals.chrome = {
+      runtime: {
+        sendMessage: (
+          message: { type: string },
+          callback: (response: { ok: boolean; snapshot: unknown }) => void,
+        ) => {
+          sentMessages.push(message.type);
+          callback({ ok: true, snapshot: currentSnapshot });
+        },
+      },
+      storage: {
+        onChanged: {
+          addListener: (fn: (changes: Record<string, unknown>, areaName: string) => void) => {
+            listeners.push(fn);
+          },
+          removeListener: (fn: (changes: Record<string, unknown>, areaName: string) => void) => {
+            const idx = listeners.indexOf(fn);
+            if (idx >= 0) listeners.splice(idx, 1);
+          },
+        },
+      },
+    };
+
+    mod.installAuthPage(query(search), { pollIntervalMs: 0 });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(sentMessages).toEqual(["popup_snapshot"]);
+    expect(element("auth-code").textContent).toBe("STEP-1111");
+    expect(element("auth-copy").textContent).toContain("Step 1 of 2");
+
+    // Step 1 finishes and background transitions to Step 2 publish code.
+    currentSnapshot = {
+      uploader: {
+        authState: "authorizing",
+        authorization: {
+          userCode: "STEP-2222",
+          verificationUri: "https://github.com/login/device",
+          verificationUriComplete: "https://github.com/login/device?user_code=STEP-2222",
+          expiresAt: EXPIRES,
+        },
+      },
+      destination: {
+        owner: "octocat",
+        repo: "private-notes",
+        branch: "main",
+        repositoryId: 7777,
+        writeTimestamped: true,
+        appInstallUrl: "https://github.com/apps/lecture-transcripts-uploader/installations/new",
+        authPurpose: "publish",
+      },
+    };
+    for (const listener of listeners) {
+      listener({ lectureTranscriptsGitHubDeviceTx: { newValue: {} } }, "local");
+    }
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(element("auth-code").textContent).toBe("STEP-2222");
+    expect(element<HTMLAnchorElement>("auth-github-link").href).toBe(
+      "https://github.com/login/device?user_code=STEP-2222",
+    );
+    expect(element("auth-status").textContent).toContain("Step 1 complete");
+    expect(element("auth-copy").textContent).toContain("Step 2 of 2");
+
+    // Copy button copies the new Step 2 code, never the consumed Step 1 code.
+    element<HTMLButtonElement>("auth-copy-code").click();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(copiedTexts).toEqual(["STEP-2222"]);
+
+    // Step 2 completes -> connected confirmation hides the code card.
+    currentSnapshot = {
+      uploader: {
+        authState: "connected",
+        authorization: {
+          userCode: null,
+          verificationUri: null,
+          verificationUriComplete: null,
+          expiresAt: null,
+        },
+      },
+      destination: {
+        owner: "octocat",
+        repo: "private-notes",
+        branch: "main",
+        repositoryId: 7777,
+        writeTimestamped: true,
+        appInstallUrl: "https://github.com/apps/lecture-transcripts-uploader/installations/new",
+        authPurpose: null,
+      },
+    };
+    for (const listener of listeners) {
+      listener({ lectureTranscriptsExtensionState: { newValue: {} } }, "local");
+    }
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(element("auth-status").textContent).toContain("GitHub is connected");
+    expect(element("auth-copy").textContent).toContain("octocat/private-notes");
+    expect(element("auth-code-row").classList.contains("hidden")).toBe(true);
+    expect(element("auth-github-link").classList.contains("hidden")).toBe(true);
+  });
 });

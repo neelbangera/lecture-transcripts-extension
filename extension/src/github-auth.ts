@@ -74,6 +74,10 @@ function formatUtcSeconds(ms: number): string {
     .replace(/\.\d{3}Z$/, "Z");
 }
 
+function formatUtcMillis(ms: number): string {
+  return new Date(ms).toISOString();
+}
+
 function isSafeGitHubUrl(raw: string): boolean {
   if (!raw || raw.length > 2048) return false;
   try {
@@ -174,6 +178,34 @@ export class GitHubAuthManager implements CredentialSource {
   getPollIntervalMs(): number {
     const seconds = this.transaction?.intervalSeconds ?? DEFAULT_POLL_INTERVAL_SECONDS;
     return Math.max(1, seconds) * 1000;
+  }
+
+  /**
+   * Returns milliseconds until the next Device Flow token poll is allowed
+   * under GitHub's `interval` / `slow_down` rules.
+   */
+  getNextPollDelayMs(): number {
+    const tx = this.transaction;
+    if (!tx) {
+      return DEFAULT_POLL_INTERVAL_SECONDS * 1000;
+    }
+    if (tx.nextPollAt) {
+      const nextMs = Date.parse(tx.nextPollAt);
+      if (Number.isFinite(nextMs)) {
+        return Math.max(0, nextMs - this.now());
+      }
+    }
+    return this.getPollIntervalMs();
+  }
+
+  /** True when an active Device Flow transaction is due to be polled now. */
+  isPollDue(): boolean {
+    const tx = this.transaction;
+    if (!tx || this.state !== "authorizing") return false;
+    if (!tx.nextPollAt) return true;
+    const nextMs = Date.parse(tx.nextPollAt);
+    if (!Number.isFinite(nextMs)) return true;
+    return this.now() >= nextMs;
   }
 
   /** Restore persisted credential and in-flight transaction without network I/O. */
@@ -325,7 +357,8 @@ export class GitHubAuthManager implements CredentialSource {
     try {
       bodyText = await this.postForm(this.tokenUrl, form);
     } catch {
-      // Transient network errors keep polling until expiry.
+      // Transient network errors keep polling until expiry, respecting interval.
+      await this.scheduleNextPoll(tx, tx.intervalSeconds);
       return "authorizing";
     }
 
@@ -341,11 +374,13 @@ export class GitHubAuthManager implements CredentialSource {
     try {
       parsed = JSON.parse(bodyText) as typeof parsed;
     } catch {
+      await this.scheduleNextPoll(tx, tx.intervalSeconds);
       return "authorizing";
     }
 
     if (parsed.error) {
       if (parsed.error === "authorization_pending") {
+        await this.scheduleNextPoll(tx, tx.intervalSeconds);
         return "authorizing";
       }
       if (parsed.error === "slow_down") {
@@ -353,9 +388,7 @@ export class GitHubAuthManager implements CredentialSource {
           typeof parsed.interval === "number" && parsed.interval > 0
             ? parsed.interval
             : tx.intervalSeconds + SLOW_DOWN_INCREMENT_SECONDS;
-        const updated: DeviceTransaction = { ...tx, intervalSeconds: nextInterval };
-        this.transaction = updated;
-        await this.store.saveTransaction(updated);
+        await this.scheduleNextPoll(tx, nextInterval);
         return "authorizing";
       }
       if (parsed.error === "installation_missing_access") {
@@ -588,6 +621,7 @@ export class GitHubAuthManager implements CredentialSource {
       typeof parsed.interval === "number" && parsed.interval > 0
         ? parsed.interval
         : DEFAULT_POLL_INTERVAL_SECONDS;
+    const nowMs = this.now();
     const transaction: DeviceTransaction = {
       deviceCode: parsed.device_code,
       userCode: parsed.user_code,
@@ -597,9 +631,10 @@ export class GitHubAuthManager implements CredentialSource {
         parsed.user_code,
         parsed.verification_uri_complete,
       ),
-      expiresAt: formatUtcSeconds(this.now() + parsed.expires_in * 1000),
+      expiresAt: formatUtcSeconds(nowMs + parsed.expires_in * 1000),
       intervalSeconds,
       purpose,
+      nextPollAt: formatUtcMillis(nowMs + intervalSeconds * 1000),
     };
     await this.store.saveTransaction(transaction);
     this.transaction = transaction;
@@ -752,6 +787,17 @@ export class GitHubAuthManager implements CredentialSource {
   private async clearCredential(): Promise<void> {
     this.credential = null;
     await this.store.deleteCredential();
+  }
+
+  private async scheduleNextPoll(tx: DeviceTransaction, intervalSeconds: number): Promise<void> {
+    const safeInterval = Math.max(1, intervalSeconds);
+    const updated: DeviceTransaction = {
+      ...tx,
+      intervalSeconds: safeInterval,
+      nextPollAt: formatUtcMillis(this.now() + safeInterval * 1000),
+    };
+    this.transaction = updated;
+    await this.store.saveTransaction(updated);
   }
 
   private async discardTransaction(): Promise<void> {

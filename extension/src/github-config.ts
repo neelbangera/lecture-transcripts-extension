@@ -55,6 +55,8 @@ export interface DeviceTransaction {
    * issuing the repository-scoped `"publish"` token.
    */
   readonly purpose: "discovery" | "publish";
+  /** Earliest UTC ISO timestamp when the next GitHub token poll is allowed. */
+  readonly nextPollAt?: string;
 }
 
 export interface GitHubStorageArea {
@@ -243,6 +245,10 @@ export function validateStoredTransaction(value: unknown): DeviceTransaction | n
     return null;
   }
   const purpose = value.purpose === "discovery" ? "discovery" : "publish";
+  const nextPollAt =
+    typeof value.nextPollAt === "string" && value.nextPollAt !== ""
+      ? value.nextPollAt
+      : undefined;
   return {
     deviceCode: value.deviceCode,
     userCode: value.userCode,
@@ -251,6 +257,7 @@ export function validateStoredTransaction(value: unknown): DeviceTransaction | n
     expiresAt: value.expiresAt,
     intervalSeconds: value.intervalSeconds,
     purpose,
+    ...(nextPollAt ? { nextPollAt } : {}),
   };
 }
 
