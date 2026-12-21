@@ -1,5 +1,8 @@
 # Releasing Lecture Transcripts (D2 draft runbook)
 
+For store publishing and automatic updates, see
+[CHROME_WEB_STORE.md](CHROME_WEB_STORE.md).
+
 This is the maintainer runbook for versioned draft releases. It records actual
 release evidence; writing this file does not mean a release has passed.
 

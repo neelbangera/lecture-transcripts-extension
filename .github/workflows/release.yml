@@ -3,7 +3,9 @@
 # Trigger: version tags like v0.1.0. Runs on ubuntu-latest with Node.js 22 only
 # (no macOS runner, Go, or Xcode required), runs typecheck and tests, builds
 # dist/extension, packages lecture-transcripts-extension-v<VERSION>.zip, and
-# uploads it to a GitHub Release.
+# uploads it to a GitHub Release. The same zip is then submitted to the Chrome
+# Web Store once the CWS_* settings in docs/CHROME_WEB_STORE.md exist; until
+# then that job is skipped.
 
 name: release
 
@@ -71,3 +73,30 @@ jobs:
             1. Download and unzip `lecture-transcripts-extension-${{ github.ref_name }}.zip`.
             2. Open `brave://extensions` (or `chrome://extensions`), enable **Developer mode**, and click **Load unpacked** on the unzipped folder.
             3. Pin **Lecture Transcripts**, open the popup, click **Install GitHub App** on your transcripts repo, enter `OWNER/REPO`, and click **Save & Connect GitHub**.
+
+  publish-webstore:
+    needs: build-and-release
+    if: ${{ vars.CWS_EXTENSION_ID != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@v4.2.2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4.1.0
+        with:
+          node-version: "22"
+
+      - name: Download the released zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$GITHUB_REF_NAME" --pattern 'lecture-transcripts-extension-v*.zip' --output extension.zip
+
+      - name: Upload and submit for review
+        env:
+          CWS_SERVICE_ACCOUNT_JSON: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+        run: node scripts/publish-webstore.mjs extension.zip
