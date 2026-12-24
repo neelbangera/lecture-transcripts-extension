@@ -26,3 +26,8 @@
 }
 
 .load-more { margin: 6px 12px; }
+
+/* Save-mode choice in first-run setup: tighter than settings-page rows. */
+.choices .setting { min-height: 40px; padding: 8px 12px; gap: 12px; }
+.setup-part { display: grid; gap: 10px; }
+#local-setup > .button { justify-self: start; }

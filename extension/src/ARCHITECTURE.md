@@ -209,6 +209,8 @@ Leccap page (document_idle)
 | `courseMappings` | `course-storage.ts` | validated allowlist; invalid data never written |
 | `autoCapture` | `settings-storage.ts` | boolean, default true; non-boolean falls back |
 | `notificationsEnabled` | `settings-storage.ts` | boolean, default true; non-boolean falls back |
+| `lectureTranscriptsSaveSettings` | `save-mode.ts` | `{ mode: "github" \| "local" \| "both", writeTimestamped: boolean \| null }`; default GitHub; `null` defers to the GitHub config's choice |
+| `lectureTranscriptsLocalSaves` | `local-saver.ts` | path → content hash of each file saved to Downloads (5000 newest); skips repeat saves |
 
 ### Messaging summary
 
@@ -234,6 +236,8 @@ Leccap page (document_idle)
 | `extension-storage.ts` | Bounded outbox, metadata-only notices, derived-identity records, cached status/outcome | `ExtensionStorage`, `PendingHandoff`, `DerivedIdentityRecord`, `OutboxFullError`, `OverflowNoticeFullError`, `MAX_PENDING_HANDOFFS`, `MAX_OVERFLOW_NOTICES`, `MAX_DERIVED_IDENTITIES`, `STORAGE_KEY` |
 | `native-messaging.ts` | Closed request/response vocabulary, validation, correlation, persistent port | `NativeMessagingClient`, `isNativeRequest`, `isNativeResponse`, `isStatusResponse`, `make*Request`, `createRequestId`, `NativeMessagingError`/`NativeProtocolError`/`NativeRemoteError`, `PROTOCOL_VERSION`, `NATIVE_HOST_NAME`, `MAX_STATUS_PAGE` |
 | `background.ts` | Service-worker coordinator: validation, alarm, outbox, drain/replay, status relay, notifications | `BackgroundCoordinator`, `DRAIN_ALARM_NAME`, `DRAIN_PERIOD_MINUTES`, `ExtensionMessage`, `BackgroundResponse` |
+| `save-mode.ts` | Where transcripts go: GitHub, this computer, or both, and the timestamped-copy choice | `SAVE_MODES`, `SaveMode`, `SaveSettings`, `LOCAL_FOLDER`, `usesGitHub`, `usesLocal`, `validateSaveSettings`, `effectiveWriteTimestamped`, `loadSaveSettings`, `saveSaveSettings` |
+| `local-saver.ts` | Writes Markdown to `Downloads/Lecture Transcripts/<path>` with `chrome.downloads` (data URL, `uniquify`, no prompt), waits for completion, and keeps a hash ledger so unchanged text is not saved twice. Runs before the GitHub publish; a failure makes the job retryable | `LocalSaver`, `LocalSaveError`, `DownloadsApi`, `localFilename`, `markdownDataUrl`, `defaultDownloadsApi` |
 | `popup.ts` | Popup rendering and commands; no credential handling | entry side effects only |
 | `auth.ts` | Durable GitHub-authorization code page (`auth.html`); code card, copy, countdown, GitHub-guarded approval link, manual-entry fallback | `installAuthPage`, `authPageParams`, `formatExpiry`, `isSafeGitHubUrl` |
 | `options.ts` | Course allowlist editor and immediate behavior-toggle saves | entry side effects only |
@@ -252,6 +256,7 @@ Leccap page (document_idle)
 | `native-messaging.test.ts` | Bounded requests, single persistent port, concurrent correlation, exact response envelopes |
 | `background.test.ts` | Sender/message validation, outbox-before-submit, replay/ack handling, rejection notices, handoff-full, drain lifecycle/port close, popup commands, terminal notifications, startup wiring, derived-identity correction |
 | `popup-page.test.ts`, `options-page.test.ts`, `job-actions.test.ts`, `settings-storage.test.ts`, `settings-actions.test.ts` | Popup outcome styling/queue copy and GitHub authorization UX (auto-open, code card, expiry, Keychain heads-up, ID copy), options dirty-state/save/reload/busy-lock, action eligibility, settings defaults/validation |
+| `local-saving.test.ts` | Save-setting defaults, the local saver (UTF-8, ledger skip, interrupted downloads, unsafe paths), local-only and both modes end to end, switching a waiting job to local |
 | `fixture-packet.test.ts` | Stage 0 selector/course/expected/size fixtures and sanitization rules |
 | `build-smoke.test.ts` | Builds the extension and asserts manifest-referenced files, inlined selectors, bundle markers |
 

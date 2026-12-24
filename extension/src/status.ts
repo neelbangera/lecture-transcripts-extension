@@ -195,6 +195,15 @@ export interface ExtensionSnapshot {
   lastOutcome: LastOutcome | null;
   updatedAt: string;
   destination?: DestinationSummary | null;
+  /** Where transcripts go. Absent from backends that only know GitHub. */
+  save?: SaveSummary | null;
+}
+
+export interface SaveSummary {
+  mode: "github" | "local" | "both";
+  writeTimestamped: boolean;
+  /** Folder inside Downloads, such as "Lecture Transcripts". */
+  localFolder: string;
 }
 
 export interface LastOutcome {
@@ -248,6 +257,16 @@ const LABELS: Record<string, string> = {
 
 export function statusLabel(status: string): string {
   return LABELS[status] ?? "Unknown status";
+}
+
+/** Like `statusLabel`, but "Saved" rather than "Uploaded" when nothing goes to GitHub. */
+export function jobStatusLabel(status: string, mode: SaveSummary["mode"] | undefined): string {
+  if (mode === "local") {
+    if (status === "uploaded") return "Saved";
+    if (status === "unchanged") return "Already saved; unchanged";
+    if (status === "uploading") return "Saving";
+  }
+  return statusLabel(status);
 }
 
 /** The three states a screen reader should hear from a device-flow countdown. */

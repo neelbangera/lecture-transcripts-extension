@@ -22,12 +22,51 @@
         <div>
           <h1>Lecture Transcripts settings</h1>
           <p class="muted">
-            GitHub destination, capture behavior, and the course allowlist for this extension.
+            Where transcripts go, capture behavior, and the course allowlist for this extension.
           </p>
         </div>
       </header>
 
-      <section class="page-section" aria-labelledby="github-heading">
+      <section class="page-section" aria-labelledby="save-heading">
+        <h2 id="save-heading">Where transcripts go</h2>
+        <div class="group">
+          <div role="radiogroup" aria-labelledby="save-heading" class="group-radios">
+            <label class="setting">
+              <span class="setting-text">
+                <span>GitHub repository</span>
+                <span class="muted">Uploaded to the repository below.</span></span>
+              <input id="save-mode-github" class="radio" type="radio" name="save-mode" value="github" checked />
+            </label>
+            <label class="setting">
+              <span class="setting-text">
+                <span>This computer</span>
+                <span class="muted">
+                  Saved in your Downloads folder under <code>Lecture Transcripts/</code>, in the same
+                  layout as the repository. No GitHub account needed.
+                </span></span>
+              <input id="save-mode-local" class="radio" type="radio" name="save-mode" value="local" />
+            </label>
+            <label class="setting">
+              <span class="setting-text">
+                <span>Both</span>
+                <span class="muted">Uploaded to GitHub, with a copy saved on this computer.</span></span>
+              <input id="save-mode-both" class="radio" type="radio" name="save-mode" value="both" />
+            </label>
+          </div>
+          <label class="setting">
+            <span class="setting-text">
+              <span>Save timestamped transcripts</span>
+              <span class="muted">
+                Save both plain (<code>eecs484/001.md</code>) and timestamped
+                (<code>eecs484/timestamped/001.md</code>) files. Turn off to save plain files only.
+              </span></span>
+            <input id="write-timestamped-toggle" class="switch" type="checkbox" checked />
+          </label>
+        </div>
+        <p id="save-status" class="notice" aria-live="polite"></p>
+      </section>
+
+      <section id="github-section" class="page-section" aria-labelledby="github-heading">
         <h2 id="github-heading">GitHub destination</h2>
         <p class="muted">
           Choose the GitHub repository (with at least one commit on <code>main</code>) where
@@ -47,15 +86,6 @@
             />
           </label>
         </div>
-        <label class="setting">
-          <span class="setting-text">
-            <span>Save timestamped transcripts</span>
-            <span class="muted">
-              Publish both plain (<code>eecs484/001.md</code>) and timestamped
-              (<code>eecs484/timestamped/001.md</code>) files. Turn off to publish plain files only.
-            </span></span>
-          <input id="write-timestamped-toggle" class="switch" type="checkbox" checked />
-        </label>
         <details class="advanced">
           <summary>Advanced: custom GitHub App Client ID (optional)</summary>
           <label class="field">GitHub App Client ID
@@ -100,7 +130,7 @@
           <span class="setting-text">
             <span>Desktop notifications</span>
             <span class="muted">
-              Show a desktop notification when an upload finishes or fails.
+              Show a desktop notification when a save finishes or fails.
             </span></span>
           <input id="notifications-toggle" class="switch" type="checkbox" />
         </label>

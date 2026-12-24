@@ -28,6 +28,19 @@ npm run build
    folder).
 4. Pin **Lecture Transcripts** to the toolbar.
 
+## Choose where transcripts go
+
+The popup asks first. Pick **GitHub**, **This computer**, or **Both**:
+
+- **This computer** writes Markdown files to `Downloads/Lecture Transcripts`
+  (your browser's download folder) with the same layout as the repository. Click
+  **Save to this computer** and you're done; skip to the settings below.
+- **GitHub** and **Both** continue with connecting a repository.
+
+You can change this later under **Where transcripts go** in Settings, or from
+the popup's **Actions** menu. Lectures still waiting in the queue are saved to
+the new place.
+
 ## Connect GitHub
 
 1. Create or choose a GitHub repository with at least one commit on `main` (for
@@ -60,12 +73,14 @@ prefer to run your own GitHub App:
 
 Click the gear icon in the popup to open **Settings**:
 
-- **GitHub destination**: repository (`OWNER/REPO`), **Save timestamped
-  transcripts** toggle, and optional custom GitHub App Client ID.
+- **Where transcripts go**: GitHub, this computer, or both, and the **Save
+  timestamped transcripts** toggle.
+- **GitHub destination**: repository (`OWNER/REPO`) and optional custom GitHub
+  App Client ID. Hidden when saving only to this computer.
 - **Automatic capture** (default on): opens and captures recognized lecture
   pages on load and on in-page URL change. When off, click **Show Transcript**
   to capture manually.
-- **Desktop notifications** (default on): shows notifications when uploads
+- **Desktop notifications** (default on): shows notifications when saves
   finish or fail.
 - **Course allowlist**: add any UMich course and term (`YYYY-winter`,
   `YYYY-spring`, `YYYY-summer`, `YYYY-fall`) plus an optional 3-digit preferred

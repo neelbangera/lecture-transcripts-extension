@@ -5,7 +5,7 @@
 # Lecture Transcripts
 
 **Open a lecture. Keep the transcript.**<br>
-A browser extension that saves University of Michigan Leccap transcripts to your own GitHub repository.
+A browser extension that saves University of Michigan Leccap transcripts to your own GitHub repository, your computer, or both.
 
 [![Download](https://img.shields.io/badge/Download-1E40AF?style=for-the-badge&logo=googlechrome&logoColor=white)](https://github.com/neelbangera/lecture-transcripts-extension/releases/latest)
 
@@ -56,10 +56,9 @@ date: '2026-09-02'
 - **It never overwrites your files.** If you've edited a transcript, your version stays and the popup tells you.
 - **It survives bad Wi-Fi.** Uploads wait in a queue and retry until they go through.
 - **It skips repeats.** Lectures you've already saved aren't saved twice.
+- **GitHub is optional.** Save to `Downloads/Lecture Transcripts` instead, or to both.
 
 ## Install
-
-You need a GitHub repository with at least one commit on `main`. Make it private if you don't want others reading your transcripts.
 
 **Add the extension**
 
@@ -67,7 +66,19 @@ You need a GitHub repository with at least one commit on `main`. Make it private
 2. Open `chrome://extensions` (or `brave://extensions`) and turn on **Developer mode**.
 3. Click **Load unpacked** and pick the unzipped folder, then pin the extension.
 
+**Choose where transcripts go**
+
+Open the extension and pick one:
+
+- **GitHub**: a repository you choose. Good for syncing and sharing.
+- **This computer**: Markdown files in `Downloads/Lecture Transcripts`. No account needed.
+- **Both**: a copy in each place.
+
+For this computer only, click **Save to this computer** and skip to adding your courses.
+
 **Connect GitHub**
+
+You need a GitHub repository with at least one commit on `main`. Make it private if you don't want others reading your transcripts.
 
 1. Open the extension and click **Install GitHub App**. Give it access to only your transcripts repository.
 2. Enter the repository, such as `your-username/lecture-transcripts`, and click **Save & Connect GitHub**.
@@ -92,16 +103,27 @@ Lectures that need you are listed first. The bar at the bottom shows the selecte
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| Where transcripts go | GitHub | GitHub, this computer (`Downloads/Lecture Transcripts`), or both |
 | Automatic capture | on | Saves each lecture when it loads. When off, click **Show Transcript** on Leccap to save one |
 | Save timestamped transcripts | on | Adds a second copy with a time on every line |
-| Desktop notifications | on | Tells you when an upload finishes or fails |
+| Desktop notifications | on | Tells you when a save finishes or fails |
 | Courses | | The courses and terms to save, with an optional discussion section |
 
 <details>
 <summary><b>See the settings page</b></summary>
 <br>
 
-![The settings page, with the GitHub repository, capture options and course list](store-assets/screenshot-settings.png)
+![The settings page, with the GitHub repository and capture options](store-assets/screenshot-settings.png)
+
+</details>
+
+<details>
+<summary><b>How saving to this computer works</b></summary>
+<br>
+
+Files use the same layout as the repository, inside `Downloads/Lecture Transcripts` (or wherever your browser saves downloads). They show up in the browser's downloads list like any other download. If the browser asks where to save each download, it will ask for these too; turn that off in its download settings.
+
+The extension can't read your files, so it remembers what it already saved instead. A recapture with the same text is skipped. If a lecture's text changes, the new copy is saved next to the old one, such as `001 (1).md`, so nothing you've edited is replaced.
 
 </details>
 
@@ -115,7 +137,7 @@ Discussions go in their own folder. Only the first section captured for each dis
 
 ## Privacy
 
-Transcripts go straight from your browser to your repository. There's no server in between, and no analytics. The extension runs only on Leccap and doesn't read your UMich password.
+Transcripts go straight from your browser to your repository or your Downloads folder. There's no server in between, and no analytics. The extension runs only on Leccap and doesn't read your UMich password.
 
 Read the [privacy policy](docs/PRIVACY.md), or how [permissions and tokens](docs/SECURITY.md) are handled.
 

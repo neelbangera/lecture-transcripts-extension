@@ -1,7 +1,7 @@
 /* Settings groups: a label on the left, a switch or other control on the right. */
 @layer ui {
   .group { border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--raised); }
-  .group > * + * { border-top: 1px solid var(--line); }
+  .group > * + *, .group-radios > * + * { border-top: 1px solid var(--line); }
   .group > .group-body { padding: 14px 16px; }
   .setting { display: flex; align-items: center; gap: 24px; min-height: 44px; padding: 11px 16px; }
   label.setting { cursor: pointer; }
@@ -18,4 +18,12 @@
   .switch:checked { background: var(--tint); }
   .switch:checked::before { transform: translateX(14px); background: var(--tint-fg); }
   .switch:disabled { opacity: 0.5; }
+
+  .radio {
+    appearance: none; flex: none; width: 18px; height: 18px; margin: 0;
+    border: 1.5px solid var(--field-line); border-radius: 50%; background: var(--raised); cursor: inherit;
+    transition: border-width 0.12s, border-color 0.12s;
+  }
+  .radio:checked { border: 5px solid var(--tint); background: var(--tint-fg); }
+  .radio:disabled { opacity: 0.5; }
 }

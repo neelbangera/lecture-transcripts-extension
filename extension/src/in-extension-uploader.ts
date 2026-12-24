@@ -29,6 +29,7 @@ import {
   type GitHubDestinationConfig,
   type GitHubStorageArea,
 } from "./github-config";
+import { LocalSaver, type DownloadsApi } from "./local-saver";
 import { renderPlainMarkdown, renderTimestampedMarkdown } from "./markdown";
 import {
   MAX_STATUS_PAGE,
@@ -45,6 +46,16 @@ import type {
   QueueStatus,
   UploaderStatus,
 } from "./status";
+import {
+  DEFAULT_SAVE_SETTINGS,
+  effectiveWriteTimestamped,
+  loadSaveSettings,
+  saveSaveSettings,
+  usesGitHub,
+  usesLocal,
+  type SaveSettings,
+} from "./save-mode";
+import type { TranscriptJob } from "./transcript-job";
 import {
   UploadQueue,
   computeBackoffDelayMs,
@@ -74,6 +85,8 @@ export interface UploaderClient {
   }): Promise<GitHubDestinationConfig>;
   resetDestination?(): Promise<{ clearedJobs: number }>;
   pollAndDrain?(): Promise<void>;
+  getSaveSettings?(): Promise<SaveSettings>;
+  setSaveSettings?(input: SaveSettings): Promise<SaveSettings>;
 }
 
 export interface InExtensionUploaderOptions {
@@ -89,6 +102,9 @@ export interface InExtensionUploaderOptions {
   tokenUrl?: string;
   /** Disables background setTimeout polling loop in deterministic unit tests. */
   disablePollTimer?: boolean;
+  /** Saves local copies; defaults to one using `chrome.downloads`. */
+  saver?: LocalSaver;
+  downloads?: DownloadsApi | null;
 }
 
 export class InExtensionUploader implements UploaderClient {
@@ -101,6 +117,8 @@ export class InExtensionUploader implements UploaderClient {
   private readonly version: string;
   private readonly apiBaseUrl?: string;
   private readonly disablePollTimer: boolean;
+  private readonly saver: LocalSaver;
+  private saveSettings: SaveSettings = { ...DEFAULT_SAVE_SETTINGS };
 
   private readonly statusListeners = new Set<(status: UploaderStatus) => void>();
   private readonly disconnectListeners = new Set<() => void>();
@@ -120,6 +138,9 @@ export class InExtensionUploader implements UploaderClient {
     this.version = options.version ?? "0.1.0";
     this.apiBaseUrl = options.apiBaseUrl;
     this.disablePollTimer = options.disablePollTimer ?? false;
+    this.saver =
+      options.saver ??
+      new LocalSaver({ downloads: options.downloads, storageArea: this.storageArea, now: this.now });
     this.queue =
       options.queue ??
       new UploadQueue(this.storageArea ?? undefined);
@@ -176,6 +197,30 @@ export class InExtensionUploader implements UploaderClient {
       appInstallUrl: DEFAULT_GITHUB_APP_INSTALL_URL,
       authPurpose: this.auth.getState() === "authorizing" ? (tx?.purpose ?? "publish") : null,
     };
+  }
+
+  async getSaveSettings(): Promise<SaveSettings> {
+    await this.ensureInitialized();
+    await this.refreshSaveSettings();
+    return { ...this.saveSettings };
+  }
+
+  /**
+   * Choose where transcripts go. Takes effect for every job still waiting,
+   * then drains if the new mode can run now (local saving needs no sign-in).
+   */
+  async setSaveSettings(input: SaveSettings): Promise<SaveSettings> {
+    await this.ensureInitialized();
+    this.saveSettings = await saveSaveSettings(input, this.storageArea);
+    if (usesGitHub(this.saveSettings.mode)) {
+      const cfg = await loadGitHubConfig(this.storageArea);
+      this.auth.setConfig(cfg);
+    } else {
+      this.stopPollTimer();
+    }
+    if (this.canDrain()) await this.drainQueue();
+    this.emitStatus(await this.buildStatus(null, undefined, MAX_STATUS_PAGE));
+    return { ...this.saveSettings };
   }
 
   /**
@@ -246,11 +291,12 @@ export class InExtensionUploader implements UploaderClient {
   async connect(extensionVersion: string): Promise<UploaderStatus> {
     this.extensionVersion = extensionVersion || this.extensionVersion;
     await this.ensureInitialized();
+    await this.refreshSaveSettings();
     await this.recoverAndPromote();
 
     const cfg = await loadGitHubConfig(this.storageArea);
     this.auth.setConfig(cfg);
-    if (cfg) {
+    if (cfg && usesGitHub(this.saveSettings.mode)) {
       try {
         const tx = await this.auth.begin();
         if (tx) {
@@ -263,7 +309,7 @@ export class InExtensionUploader implements UploaderClient {
       }
     }
 
-    if (this.auth.getState() === "connected") {
+    if (this.canDrain()) {
       await this.drainQueue();
     }
     const status = await this.buildStatus(createRequestId(), undefined, MAX_STATUS_PAGE);
@@ -273,6 +319,7 @@ export class InExtensionUploader implements UploaderClient {
 
   async pollAndDrain(): Promise<void> {
     await this.ensureInitialized();
+    await this.refreshSaveSettings();
     const cfg = await loadGitHubConfig(this.storageArea);
     this.auth.setConfig(cfg);
     await this.recoverAndPromote();
@@ -280,7 +327,7 @@ export class InExtensionUploader implements UploaderClient {
     if (this.auth.getState() === "authorizing") {
       await this.pollIfDue();
     }
-    if (this.auth.getState() === "connected") {
+    if (this.canDrain()) {
       await this.drainQueue();
     }
   }
@@ -288,12 +335,16 @@ export class InExtensionUploader implements UploaderClient {
   async submitJob(job: NativeTranscriptJob): Promise<AckResponse> {
     await this.ensureInitialized();
     const requestId = createRequestId();
+    await this.refreshSaveSettings();
     const result = await this.queue.enqueue(job, this.now());
 
     switch (result.outcome) {
       case "queued": {
-        if (this.auth.getState() === "connected") {
+        if (this.canDrain()) {
           void this.drainQueue();
+        } else if (usesLocal(this.saveSettings.mode)) {
+          // "Both" while GitHub is signed out: the local copy need not wait.
+          void this.saveEarlyLocalCopy(result.jobId);
         }
         return {
           type: "ack",
@@ -368,6 +419,7 @@ export class InExtensionUploader implements UploaderClient {
     limit = MAX_STATUS_PAGE,
   ): Promise<UploaderStatus> {
     await this.ensureInitialized();
+    await this.refreshSaveSettings();
     const cfg = await loadGitHubConfig(this.storageArea);
     this.auth.setConfig(cfg);
     await this.recoverAndPromote();
@@ -375,7 +427,7 @@ export class InExtensionUploader implements UploaderClient {
     if (this.auth.getState() === "authorizing") {
       await this.pollIfDue();
     }
-    if (this.auth.getState() === "connected") {
+    if (this.canDrain()) {
       await this.drainQueue();
     }
     return this.buildStatus(createRequestId(), beforeJobId, limit);
@@ -389,17 +441,14 @@ export class InExtensionUploader implements UploaderClient {
       return rejectedCommand(requestId, "retry", jobId, null, "invalid_state");
     }
 
-    if (job.status === "permanent_conflict") {
+    await this.refreshSaveSettings();
+    if (job.status === "permanent_conflict" && usesGitHub(this.saveSettings.mode)) {
       const client = this.buildGitHubClient();
       if (!client) {
         return rejectedCommand(requestId, "retry", jobId, job.status, "not_connected");
       }
-      const cfg = this.auth.getConfig();
       const paths = [targetPathFor(job.payload)];
-      if (
-        (cfg?.writeTimestamped ?? true) &&
-        job.payload.timestampedTranscript.trim() !== ""
-      ) {
+      if (this.writeTimestamped() && job.payload.timestampedTranscript.trim() !== "") {
         paths.push(timestampedPathFor(job.payload));
       }
       for (const path of paths) {
@@ -433,7 +482,7 @@ export class InExtensionUploader implements UploaderClient {
       );
     }
 
-    if (this.auth.getState() === "connected") {
+    if (this.canDrain()) {
       await this.drainQueue();
     }
     return {
@@ -493,6 +542,7 @@ export class InExtensionUploader implements UploaderClient {
   private async ensureInitialized(): Promise<void> {
     if (this.initialized) return;
     this.initialized = true;
+    await this.refreshSaveSettings();
     const cfg = await loadGitHubConfig(this.storageArea);
     await this.auth.restore(cfg);
     if (this.auth.getState() === "authorizing") {
@@ -565,9 +615,12 @@ export class InExtensionUploader implements UploaderClient {
 
   private async runDrainLoop(): Promise<void> {
     await this.recoverAndPromote();
-    while (this.auth.getState() === "connected") {
-      const client = this.buildGitHubClient();
-      if (!client) break;
+    while (this.canDrain()) {
+      let client: GitHubClient | null = null;
+      if (usesGitHub(this.saveSettings.mode)) {
+        client = this.buildGitHubClient();
+        if (!client) break;
+      }
       const job = await this.queue.claimNext(this.now());
       if (!job) break;
       this.processing = true;
@@ -581,9 +634,34 @@ export class InExtensionUploader implements UploaderClient {
     }
   }
 
-  private async processJob(client: GitHubClient, job: QueuedJobRecord): Promise<void> {
-    const cfg = this.auth.getConfig();
-    const writeTimestamped = cfg?.writeTimestamped ?? true;
+  /**
+   * Save one claimed job. Local copies go first, so a GitHub problem never
+   * holds up the copy on this computer. With no GitHub client (local-only
+   * mode) the local result decides the job's status.
+   */
+  private async processJob(client: GitHubClient | null, job: QueuedJobRecord): Promise<void> {
+    const writeTimestamped = this.writeTimestamped();
+
+    if (usesLocal(this.saveSettings.mode)) {
+      let saved: boolean;
+      try {
+        saved = await this.saveLocalCopies(job.payload, writeTimestamped);
+      } catch (error) {
+        await this.handlePublishError(job, error);
+        return;
+      }
+      if (!client) {
+        if (saved) await this.queue.markUploaded(job.jobId, this.now());
+        else await this.queue.markUnchanged(job.jobId, job.contentHash, this.now());
+        return;
+      }
+    }
+    if (!client) {
+      // Mode changed to GitHub mid-drain without a client; try again later.
+      const nowMs = this.now();
+      await this.queue.markRetryableError(job.jobId, "not_connected", null, nowMs + computeBackoffDelayMs(job.attemptCount, this.randomSource), nowMs);
+      return;
+    }
 
     let plainResult;
     try {
@@ -697,6 +775,44 @@ export class InExtensionUploader implements UploaderClient {
     );
   }
 
+  /** Save the plain (and timestamped) Markdown locally. True if any file was written. */
+  private async saveLocalCopies(payload: TranscriptJob, writeTimestamped: boolean): Promise<boolean> {
+    let saved = false;
+    const plain = await this.saver.save(targetPathFor(payload), payload.contentHash, renderPlainMarkdown(payload));
+    saved = plain === "saved";
+    if (writeTimestamped && payload.timestampedTranscript.trim() !== "") {
+      const stamped = await this.saver.save(
+        timestampedPathFor(payload),
+        payload.contentHash,
+        renderTimestampedMarkdown(payload),
+      );
+      saved = saved || stamped === "saved";
+    }
+    return saved;
+  }
+
+  private async saveEarlyLocalCopy(jobId: number): Promise<void> {
+    try {
+      const record = await this.queue.get(jobId);
+      if (record) await this.saveLocalCopies(record.payload, this.writeTimestamped());
+    } catch {
+      // Best effort: the drain saves it again (and reports failures) later.
+    }
+  }
+
+  private writeTimestamped(): boolean {
+    return effectiveWriteTimestamped(this.saveSettings, this.auth.getConfig());
+  }
+
+  /** Local-only mode always drains; GitHub modes need a connected account. */
+  private canDrain(): boolean {
+    return usesGitHub(this.saveSettings.mode) ? this.auth.getState() === "connected" : true;
+  }
+
+  private async refreshSaveSettings(): Promise<void> {
+    this.saveSettings = await loadSaveSettings(this.storageArea);
+  }
+
   private buildGitHubClient(): GitHubClient | null {
     const cfg = this.auth.getConfig();
     if (!cfg || cfg.repositoryId === null) return null;
@@ -714,9 +830,9 @@ export class InExtensionUploader implements UploaderClient {
     if (this.processing) return "working";
     if (this.polling || this.auth.getState() === "authorizing") return "authorizing";
     const counts = await this.queue.counts();
-    if (counts.queued > 0 && this.auth.getState() === "connected") return "working";
+    if (counts.queued > 0 && this.canDrain()) return "working";
     if (counts.retryable_error > 0) {
-      if (this.auth.getState() === "connected" && (await this.queue.hasDueRetry(this.now()))) {
+      if (this.canDrain() && (await this.queue.hasDueRetry(this.now()))) {
         return "working";
       }
       return "waiting_for_backoff";

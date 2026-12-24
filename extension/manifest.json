@@ -11,6 +11,7 @@
   },
   "permissions": [
     "alarms",
+    "downloads",
     "notifications",
     "storage",
     "unlimitedStorage"

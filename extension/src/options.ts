@@ -22,6 +22,13 @@ import {
   saveGitHubConfig,
   validateClientId,
 } from "./github-config";
+import {
+  isSaveMode,
+  loadSaveSettings,
+  saveSaveSettings,
+  effectiveWriteTimestamped,
+  type SaveMode,
+} from "./save-mode";
 import { loadSettings, saveSettings } from "./settings-storage";
 
 function element<T extends HTMLElement>(id: string): T {
@@ -35,6 +42,11 @@ const writeTimestampedToggle = element<HTMLInputElement>("write-timestamped-togg
 const githubClientIdInput = element<HTMLInputElement>("github-client-id-input");
 const saveGitHubButton = element<HTMLButtonElement>("save-github-config");
 const githubStatus = element<HTMLParagraphElement>("github-status");
+const githubSection = element<HTMLElement>("github-section");
+const saveStatus = element<HTMLParagraphElement>("save-status");
+const saveModeRadios = (["github", "local", "both"] as const).map((mode) =>
+  element<HTMLInputElement>(`save-mode-${mode}`),
+);
 
 const statusLine = element<HTMLParagraphElement>("options-status");
 const errorList = element<HTMLUListElement>("options-errors");
@@ -95,16 +107,80 @@ function setGitHubStatus(message: string, success = false): void {
   }
 }
 
+let saveStatusTimer: number | null = null;
+
+function setSaveStatus(message: string, success = false): void {
+  if (saveStatusTimer !== null) {
+    window.clearTimeout(saveStatusTimer);
+    saveStatusTimer = null;
+  }
+  saveStatus.textContent = message;
+  saveStatus.classList.toggle("notice-success", success);
+  saveStatus.classList.toggle("notice-error", !success && message !== "");
+  if (success) {
+    saveStatusTimer = window.setTimeout(() => {
+      saveStatusTimer = null;
+      saveStatus.textContent = "";
+      saveStatus.classList.remove("notice-success");
+    }, SUCCESS_MESSAGE_MS);
+  }
+}
+
+function selectedSaveMode(): SaveMode {
+  const value = saveModeRadios.find((radio) => radio.checked)?.value;
+  return isSaveMode(value) ? value : "github";
+}
+
+function renderSaveMode(mode: SaveMode): void {
+  for (const radio of saveModeRadios) radio.checked = radio.value === mode;
+  // Local-only needs no repository; keep the GitHub section out of the way.
+  githubSection.classList.toggle("hidden", mode === "local");
+}
+
+async function loadSaveMode(): Promise<void> {
+  const [settings, cfg] = await Promise.all([loadSaveSettings(), loadGitHubConfig()]);
+  renderSaveMode(settings.mode);
+  writeTimestampedToggle.checked = effectiveWriteTimestamped(settings, cfg);
+}
+
+const SAVE_MODE_MESSAGES: Record<SaveMode, string> = {
+  github: "Saved ✓ Transcripts upload to GitHub.",
+  local: "Saved ✓ Transcripts save to Downloads/Lecture Transcripts.",
+  both: "Saved ✓ Transcripts upload to GitHub and save to Downloads/Lecture Transcripts.",
+};
+
+/** Persist the mode and timestamped choice through the service worker. */
+async function persistSaveMode(): Promise<void> {
+  const mode = selectedSaveMode();
+  const writeTimestamped = writeTimestampedToggle.checked;
+  renderSaveMode(mode);
+  for (const radio of saveModeRadios) radio.disabled = true;
+  writeTimestampedToggle.disabled = true;
+  try {
+    const viaWorker = await runtimeSendMessage({ type: "popup_set_save_mode", mode, writeTimestamped });
+    if (viaWorker === null) {
+      await saveSaveSettings({ mode, writeTimestamped });
+    } else if (!viaWorker.ok) {
+      setSaveStatus(`Not saved: ${viaWorker.message ?? "Unable to save."}`);
+      return;
+    }
+    setSaveStatus(SAVE_MODE_MESSAGES[mode], true);
+  } catch (error) {
+    setSaveStatus(error instanceof Error ? `Not saved: ${error.message}` : "Not saved.");
+  } finally {
+    for (const radio of saveModeRadios) radio.disabled = false;
+    writeTimestampedToggle.disabled = false;
+  }
+}
+
 async function loadGitHubDestination(): Promise<void> {
   const cfg = await loadGitHubConfig();
   if (!cfg) {
     githubRepoInput.value = "";
-    writeTimestampedToggle.checked = true;
     githubClientIdInput.value = "";
     return;
   }
   githubRepoInput.value = `${cfg.owner}/${cfg.repo}`;
-  writeTimestampedToggle.checked = cfg.writeTimestamped;
   githubClientIdInput.value =
     cfg.githubAppClientId === DEFAULT_GITHUB_APP_CLIENT_ID ? "" : cfg.githubAppClientId;
 }
@@ -534,6 +610,10 @@ async function saveSettingsToggles(): Promise<void> {
 }
 
 saveGitHubButton.addEventListener("click", () => void saveGitHubDestination());
+for (const radio of saveModeRadios) {
+  radio.addEventListener("change", () => void persistSaveMode());
+}
+writeTimestampedToggle.addEventListener("change", () => void persistSaveMode());
 addButton.addEventListener("click", () => {
   courseList.append(createCourseCard());
   refreshEmptyState();
@@ -545,5 +625,6 @@ autoCaptureToggle.addEventListener("change", () => void saveSettingsToggles());
 notificationsToggle.addEventListener("change", () => void saveSettingsToggles());
 
 void loadGitHubDestination();
+void loadSaveMode();
 void reload();
 void loadSettingsToggles();

@@ -17,14 +17,17 @@ import {
   formatCapturedAt,
   formatLectureDate,
   identityFromSummary,
+  jobStatusLabel,
   statusLabel,
   type DestinationSummary,
+  type SaveSummary,
   type ExpiryMilestone,
   type ExtensionSnapshot,
   type JobSummary,
   type OverflowNotice,
   type UploaderStatus,
 } from "./status";
+import { isSaveMode, usesGitHub, type SaveMode } from "./save-mode";
 import { canOpenOptionsPage, openOptionsPage } from "./settings-actions";
 
 interface TabsApi {
@@ -94,11 +97,23 @@ const clearConflictsButton = element<HTMLButtonElement>("clear-conflicts-button"
 const loadMoreButton = element<HTMLButtonElement>("load-more-button");
 const versions = element<HTMLSpanElement>("versions");
 const destinationBadge = element<HTMLSpanElement>("destination-badge");
+const saveModeChoices = element<HTMLElement>("save-mode-choices");
+const githubSetup = element<HTMLElement>("github-setup");
+const localSetup = element<HTMLElement>("local-setup");
+const useLocalButton = element<HTMLButtonElement>("use-local-button");
+const saveModeButton = element<HTMLButtonElement>("save-mode-button");
+const queueHeading = element<HTMLHeadingElement>("queue-heading");
+const saveModeRadios = Array.from(
+  saveModeChoices.querySelectorAll<HTMLInputElement>('input[name="save-mode"]'),
+);
 
 let loadedJobs: JobSummary[] = [];
 let nextBeforeJobId: number | null = null;
 let loading = false;
 let currentDestination: DestinationSummary | null | undefined = undefined;
+let currentSave: SaveSummary | null | undefined = undefined;
+/** Once the person picks a mode in setup, renders stop resetting the choice. */
+let modeTouched = false;
 /** Challenges whose auth page has already been opened this popup session. */
 const openedChallenges = new Set<string>();
 let expiryTimer: ReturnType<typeof setInterval> | null = null;
@@ -167,6 +182,8 @@ function setBusy(value: boolean): void {
   resetDestinationButton.disabled = value;
   refreshButton.disabled = value;
   saveDestinationButton.disabled = value;
+  useLocalButton.disabled = value;
+  for (const radio of saveModeRadios) radio.disabled = value;
   destinationRepoInput.disabled = value;
   clearUploadedButton.disabled = value;
   clearConflictsButton.disabled = value;
@@ -295,12 +312,29 @@ function renderExpiry(expiresAt: string | null): void {
   }
 }
 
+function currentMode(): SaveMode {
+  return currentSave?.mode ?? "github";
+}
+
+function selectedMode(): SaveMode {
+  const value = saveModeRadios.find((radio) => radio.checked)?.value;
+  return isSaveMode(value) ? value : currentMode();
+}
+
+/** Show the repository field for GitHub modes, the local button otherwise. */
+function renderSetupParts(): void {
+  const local = !saveModeChoices.classList.contains("hidden") && selectedMode() === "local";
+  githubSetup.classList.toggle("hidden", local);
+  localSetup.classList.toggle("hidden", !local);
+}
+
 function renderDestinationSetup(
   status: UploaderStatus | null,
   destination: DestinationSummary | null | undefined,
 ): void {
-  const needsSetup = destination === null;
-  const unavailable = status?.authState === "target_repository_unavailable";
+  const mode = currentMode();
+  const needsSetup = destination === null && mode !== "local";
+  const unavailable = usesGitHub(mode) && status?.authState === "target_repository_unavailable";
   const show = needsSetup || unavailable;
   destinationSetup.classList.toggle("hidden", !show);
   if (!show) return;
@@ -311,6 +345,7 @@ function renderDestinationSetup(
   }
 
   if (unavailable && destination) {
+    saveModeChoices.classList.add("hidden");
     destinationSetupHeading.textContent = "Check repository access";
     destinationSetupCopy.textContent =
       `Install the Lecture Transcripts GitHub App on ${destination.owner}/${destination.repo}, confirm main has at least one commit, then click Save & Connect GitHub.`;
@@ -318,10 +353,15 @@ function renderDestinationSetup(
       destinationRepoInput.value = `${destination.owner}/${destination.repo}`;
     }
   } else {
-    destinationSetupHeading.textContent = "Set up GitHub repository";
+    saveModeChoices.classList.remove("hidden");
+    destinationSetupHeading.textContent = "Where should transcripts go?";
+    if (!modeTouched) {
+      for (const radio of saveModeRadios) radio.checked = radio.value === mode;
+    }
     destinationSetupCopy.textContent =
-      "1. Install the GitHub App on your transcripts repo (must have at least one commit on main). 2. Enter OWNER/REPO below and click Save & Connect GitHub.";
+      "Install the GitHub App on your transcripts repository (main needs at least one commit), then enter OWNER/REPO.";
   }
+  renderSetupParts();
 }
 
 function renderAuthorization(
@@ -498,7 +538,7 @@ function renderJob(job: JobSummary): HTMLLIElement {
     id: `job-${job.jobId}`,
     title: displayTitleFor(identity.kind, identity.lectureNumber, job.displayTitle),
     sub: job.targetPath.replace(/\.md$/, ""),
-    status: statusLabel(job.status),
+    status: jobStatusLabel(job.status, currentSave?.mode),
     variant: jobChipVariant(job.status),
     meta: [date, job.targetPath, remote].filter(Boolean).join(" · "),
   });
@@ -576,12 +616,18 @@ function renderJobs(status: UploaderStatus | null, append = false): void {
 function render(snapshot: ExtensionSnapshot, append = false): void {
   const status = snapshot.uploader;
   currentDestination = snapshot.destination;
+  currentSave = snapshot.save;
+  const mode = currentMode();
+  const github = usesGitHub(mode);
+  const localFolder = `Downloads/${currentSave?.localFolder ?? "Lecture Transcripts"}`;
   const repoLabel = currentDestination
     ? `${currentDestination.owner}/${currentDestination.repo}`
     : null;
 
-  if (currentDestination === null) {
-    connectionSummary.textContent = "Choose a GitHub repository to start";
+  if (mode === "local") {
+    connectionSummary.textContent = `Saving to ${localFolder}`;
+  } else if (currentDestination === null) {
+    connectionSummary.textContent = "Choose where transcripts go to start";
   } else if (status) {
     connectionSummary.textContent = repoLabel
       ? `${statusLabel(status.authState)} · ${repoLabel}`
@@ -589,18 +635,28 @@ function render(snapshot: ExtensionSnapshot, append = false): void {
   } else {
     connectionSummary.textContent = "GitHub is not connected";
   }
+  if (mode === "both" && repoLabel && status?.authState === "connected") {
+    // Lead with both places so truncating a long repository name never hides the local copy.
+    connectionSummary.textContent = `This computer + ${repoLabel}`;
+  }
+  queueHeading.textContent = mode === "local" ? "Lectures" : "Upload queue";
+  queueCopy.textContent = mode === "local" ? "Nothing saved yet." : "No uploads queued.";
 
   drainState.textContent = status?.drainState ?? "idle";
   drainState.classList.toggle("hidden", drainState.textContent === "idle");
-  const needsConnection = status !== null && currentDestination != null
+  const needsConnection = github && status !== null && currentDestination != null
     && (status.authState === "not_connected" || status.authState === "reauthorization_required");
   connectPrompt.classList.toggle("hidden", !needsConnection);
   connectPromptButton.textContent = status?.authState === "reauthorization_required"
     ? "Reconnect GitHub"
     : "Connect GitHub";
   versions.textContent = `Extension ${status?.extensionVersion ?? "—"}`;
-  if (repoLabel && currentDestination) {
-    destinationBadge.textContent = `${repoLabel} (${currentDestination.branch})`;
+  const badge = [
+    github && repoLabel && currentDestination ? `${repoLabel} (${currentDestination.branch})` : null,
+    mode !== "github" ? localFolder : null,
+  ].filter(Boolean).join(" · ");
+  if (badge) {
+    destinationBadge.textContent = badge;
     destinationBadge.classList.remove("hidden");
   } else {
     destinationBadge.textContent = "";
@@ -615,14 +671,15 @@ function render(snapshot: ExtensionSnapshot, append = false): void {
 
   setOutcome(
     snapshot.lastOutcome
-      ? `${statusLabel(snapshot.lastOutcome.status)}${snapshot.lastOutcome.lectureKey ? ` · ${snapshot.lastOutcome.lectureKey}` : ""}`
+      ? `${jobStatusLabel(snapshot.lastOutcome.status, mode)}${snapshot.lastOutcome.lectureKey ? ` · ${snapshot.lastOutcome.lectureKey}` : ""}`
       : "",
     snapshot.lastOutcome ? outcomeVariant(snapshot.lastOutcome.status) : "info",
   );
   connectButton.textContent = status?.authState === "connected" ? "Reconnect GitHub" : "Connect GitHub";
-  connectButton.classList.toggle("hidden", currentDestination === null);
-  resetButton.classList.toggle("hidden", currentDestination === null);
-  resetDestinationButton.classList.toggle("hidden", currentDestination === null);
+  const githubControls = !github || currentDestination === null;
+  connectButton.classList.toggle("hidden", githubControls);
+  resetButton.classList.toggle("hidden", githubControls);
+  resetDestinationButton.classList.toggle("hidden", githubControls);
 
   renderDestinationSetup(status, currentDestination);
   renderAuthorization(status, currentDestination);
@@ -666,6 +723,15 @@ async function saveAndConnectDestination(): Promise<void> {
   }
   setBusy(true);
   try {
+    const mode = saveModeChoices.classList.contains("hidden") ? currentMode() : selectedMode();
+    if (mode !== currentMode()) {
+      const switched = await send({ type: "popup_set_save_mode", mode });
+      if (!switched.ok) {
+        if (switched.snapshot) render(switched.snapshot);
+        setOutcome(switched.message ?? "Could not change where transcripts go.", "error");
+        return;
+      }
+    }
     const response = await send({
       type: "popup_save_destination",
       repository,
@@ -673,6 +739,19 @@ async function saveAndConnectDestination(): Promise<void> {
     });
     if (response.snapshot) render(response.snapshot);
     if (!response.ok && response.message) setOutcome(response.message, "error");
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function useLocal(): Promise<void> {
+  if (loading) return;
+  setBusy(true);
+  try {
+    const response = await send({ type: "popup_set_save_mode", mode: "local" });
+    if (response.snapshot) render(response.snapshot);
+    if (!response.ok) setOutcome(response.message ?? "Could not change where transcripts go.", "error");
+    else setOutcome(`Transcripts will save to Downloads/${response.snapshot?.save?.localFolder ?? "Lecture Transcripts"}.`, "success");
   } finally {
     setBusy(false);
   }
@@ -809,6 +888,13 @@ async function clearNotices(count: number): Promise<void> {
 connectButton.addEventListener("click", () => void connect());
 connectPromptButton.addEventListener("click", () => void connect());
 saveDestinationButton.addEventListener("click", () => void saveAndConnectDestination());
+useLocalButton.addEventListener("click", () => void useLocal());
+for (const radio of saveModeRadios) {
+  radio.addEventListener("change", () => {
+    modeTouched = true;
+    renderSetupParts();
+  });
+}
 destinationRepoInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
     event.preventDefault();
@@ -834,8 +920,12 @@ if (canOpenOptionsPage(chromeApi?.runtime)) {
   settingsButton.addEventListener("click", () => {
     if (!openOptionsPage(chromeApi?.runtime)) settingsButton.classList.add("hidden");
   });
+  saveModeButton.addEventListener("click", () => {
+    if (!openOptionsPage(chromeApi?.runtime)) saveModeButton.classList.add("hidden");
+  });
 } else {
   settingsButton.classList.add("hidden");
+  saveModeButton.classList.add("hidden");
 }
 
 void refresh();

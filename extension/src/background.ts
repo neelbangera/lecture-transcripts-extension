@@ -20,9 +20,11 @@ import {
   OverflowNoticeFullError,
   type PendingHandoff,
 } from "./extension-storage";
+import { LOCAL_FOLDER, isSaveMode, type SaveMode } from "./save-mode";
 import { loadAutoCapture, loadNotificationsEnabled } from "./settings-storage";
 import {
   errorLabel,
+  jobStatusLabel,
   statusLabel,
   type ExtensionSnapshot,
   type LastOutcome,
@@ -101,7 +103,8 @@ export type ExtensionMessage =
   | { type: "popup_retry"; jobId: number }
   | { type: "popup_discard"; jobId: number }
   | { type: "popup_dismiss_notice"; index: number }
-  | { type: "popup_clear_notices" };
+  | { type: "popup_clear_notices" }
+  | { type: "popup_set_save_mode"; mode: SaveMode; writeTimestamped?: boolean };
 
 export interface BackgroundResponse {
   ok: boolean;
@@ -189,6 +192,12 @@ function isExtensionMessage(
         (value.writeTimestamped === undefined || typeof value.writeTimestamped === "boolean") &&
         (value.connect === undefined || typeof value.connect === "boolean")
       );
+    case "popup_set_save_mode":
+      return (
+        hasExactKeys(value, ["type", "mode"], ["writeTimestamped"]) &&
+        isSaveMode(value.mode) &&
+        (value.writeTimestamped === undefined || typeof value.writeTimestamped === "boolean")
+      );
     case "popup_dismiss_notice":
       return hasExactKeys(value, ["type", "index"]) && Number.isInteger(value.index) && (value.index as number) >= 0;
     case "popup_status":
@@ -233,8 +242,8 @@ function isSubmitRejection(status: SubmitAckStatus): status is Exclude<SubmitAck
   return status !== "queued" && status !== "already_queued";
 }
 
-function terminalNotificationTitle(status: string): string | null {
-  if (status === "uploaded" || status === "unchanged") return "Lecture uploaded";
+function terminalNotificationTitle(status: string, mode: SaveMode): string | null {
+  if (status === "uploaded" || status === "unchanged") return mode === "local" ? "Lecture saved" : "Lecture uploaded";
   if (status === "permanent_conflict" || status.startsWith("rejected_")) return "Upload failed";
   return null;
 }
@@ -345,6 +354,9 @@ export class BackgroundCoordinator {
         this.markInteractive();
         await this.storage.clearOverflowNotices();
         return { ok: true, snapshot: await this.snapshotWithDestination() };
+      case "popup_set_save_mode":
+        this.markInteractive();
+        return this.handleSetSaveMode(message);
     }
   }
 
@@ -534,10 +546,41 @@ export class BackgroundCoordinator {
     }
   }
 
+  private async handleSetSaveMode(
+    message: Extract<ExtensionMessage, { type: "popup_set_save_mode" }>,
+  ): Promise<BackgroundResponse> {
+    if (!this.client.setSaveSettings || !this.client.getSaveSettings) {
+      return {
+        ok: false,
+        errorCategory: "internal",
+        message: "Choosing where transcripts go is not supported by this backend.",
+        snapshot: await this.snapshotWithDestination(),
+      };
+    }
+    try {
+      const current = await this.client.getSaveSettings();
+      await this.client.setSaveSettings({
+        mode: message.mode,
+        writeTimestamped: message.writeTimestamped ?? current.writeTimestamped,
+      });
+      return { ok: true, snapshot: await this.snapshotWithDestination() };
+    } catch (error) {
+      return { ...responseError(error), snapshot: await this.snapshotWithDestination() };
+    }
+  }
+
   private async snapshotWithDestination(): Promise<ExtensionSnapshot> {
     const snapshot = await this.storage.snapshot();
     if (this.client.getDestinationSummary) {
       snapshot.destination = await this.client.getDestinationSummary();
+    }
+    if (this.client.getSaveSettings) {
+      const settings = await this.client.getSaveSettings();
+      snapshot.save = {
+        mode: settings.mode,
+        writeTimestamped: settings.writeTimestamped ?? snapshot.destination?.writeTimestamped ?? true,
+        localFolder: LOCAL_FOLDER,
+      };
     }
     return snapshot;
   }
@@ -806,7 +849,10 @@ export class BackgroundCoordinator {
   }
 
   private async notifyTerminal(lectureKey: string, contentHash: string | null, status: string): Promise<void> {
-    const title = terminalNotificationTitle(status);
+    const mode = this.client.getSaveSettings
+      ? (await this.client.getSaveSettings().catch(() => null))?.mode ?? "github"
+      : "github";
+    const title = terminalNotificationTitle(status, mode);
     const notifications = this.notifications;
     if (!title || !notifications) return;
     if (!(await this.notificationsAreEnabled())) return;
@@ -818,7 +864,7 @@ export class BackgroundCoordinator {
         type: "basic",
         iconUrl: "icons/icon128.png",
         title,
-        message: `${statusLabel(status)} · ${lectureKey}`,
+        message: `${jobStatusLabel(status, mode)} · ${lectureKey}`,
       });
       if (result && typeof (result as Promise<unknown>).catch === "function") {
         void (result as Promise<unknown>).catch(() => undefined);

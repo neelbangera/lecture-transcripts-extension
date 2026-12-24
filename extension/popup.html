@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="ui/mark.css" />
     <link rel="stylesheet" href="ui/notice.css" />
     <link rel="stylesheet" href="ui/field.css" />
+    <link rel="stylesheet" href="ui/settings.css" />
     <link rel="stylesheet" href="ui/code.css" />
     <link rel="stylesheet" href="ui/rows.css" />
     <link rel="stylesheet" href="ui/menu.css" />
@@ -34,7 +35,25 @@
 
       <main class="popup-body">
         <section id="destination-setup" class="panel hidden" aria-live="polite">
-          <h2 id="destination-setup-heading">GitHub repository</h2>
+          <h2 id="destination-setup-heading">Where should transcripts go?</h2>
+          <div id="save-mode-choices" class="group choices" role="radiogroup" aria-labelledby="destination-setup-heading">
+            <label class="setting">
+              <span class="setting-text"><span>GitHub repository</span><span class="muted">A repository you choose</span></span>
+              <input class="radio" type="radio" name="save-mode" value="github" checked />
+            </label>
+            <label class="setting">
+              <span class="setting-text"><span>This computer</span><span class="muted">Downloads › Lecture Transcripts</span></span>
+              <input class="radio" type="radio" name="save-mode" value="local" />
+            </label>
+            <label class="setting">
+              <span class="setting-text"><span>Both</span><span class="muted">GitHub, plus a copy on this computer</span></span>
+              <input class="radio" type="radio" name="save-mode" value="both" />
+            </label>
+          </div>
+          <div id="local-setup" class="hidden">
+            <button id="use-local-button" class="button primary" type="button">Save to this computer</button>
+          </div>
+          <div id="github-setup" class="setup-part">
           <p id="destination-setup-copy" class="muted">
             Enter the repository (with at least one commit on <code>main</code>) where transcripts will be saved.
           </p>
@@ -56,6 +75,7 @@
               target="_blank"
               rel="noopener noreferrer"
             >Install GitHub App</a>
+          </div>
           </div>
         </section>
 
@@ -104,7 +124,7 @@
 
         <section id="queue-section">
           <div class="list-head">
-            <h2>Upload queue</h2>
+            <h2 id="queue-heading">Upload queue</h2>
             <span id="queue-count">0</span>
           </div>
           <p id="queue-copy" class="muted list-note">No uploads queued.</p>
@@ -135,6 +155,7 @@
           <button id="clear-conflicts-button" class="menu-item hidden" type="button">Clear conflicts</button>
         </div>
         <div class="menu-group">
+          <button id="save-mode-button" class="menu-item" type="button">Where transcripts go…</button>
           <button id="connect-button" class="menu-item" type="button">Connect GitHub</button>
           <button id="reset-destination-button" class="menu-item" type="button">Change repository</button>
           <button id="reset-button" class="menu-item destructive" type="button">Reset connection</button>

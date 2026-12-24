@@ -28,7 +28,7 @@ The directory never talks to GitHub, never holds a GitHub credential, and never 
 | `name` / `description` | `Lecture Transcripts` / captures activated Leccap transcripts for the local uploader |
 | `version` | `0.1.0` in source; the build rewrites it from `package.json` |
 | `icons` / `action.default_icon` | `icons/icon16.png`, `icon32.png`, `icon48.png` and `icon128.png` / the 16 and 32 px icons (the build asserts they exist; the build smoke test checks every manifest icon is in the output) |
-| `permissions` | `alarms`, `nativeMessaging`, `notifications`, `storage` |
+| `permissions` | `alarms`, `downloads`, `notifications`, `storage`, `unlimitedStorage` |
 | `host_permissions` | `https://leccap.engin.umich.edu/*` |
 | `background` | `background.js`, `type: "module"` |
 | `action` | `default_title` `Lecture Transcripts`, `default_popup` `popup.html` |
@@ -94,6 +94,7 @@ The built extension never reads a fixture path at runtime. Output inventory: `di
 | `popup_status` | optional `beforeJobId` | paginated `status_request` relay |
 | `popup_retry` | `jobId` | uploader `retry_job` relay |
 | `popup_discard` | `jobId` | uploader `discard_job` relay |
+| `popup_set_save_mode` | `mode`, optional `writeTimestamped` | stores where transcripts go and drains the queue to the new place |
 
 The background replies with `{ ok, snapshot?, errorCategory?, status?, message? }`.
 

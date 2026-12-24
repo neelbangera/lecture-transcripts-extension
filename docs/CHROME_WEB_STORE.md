@@ -34,19 +34,20 @@ Google says most reviews finish within a few days but can take a few weeks.
 
 Description:
 
-> Save transcripts from University of Michigan Leccap recordings to your own
-> GitHub repository as Markdown.
+> Save transcripts from University of Michigan Leccap recordings as Markdown, to
+> your own GitHub repository, your computer, or both.
 >
 > Open a lecture recording while signed in to Leccap. The extension captures its
-> transcript and saves it to the repository you chose, organized by course.
+> transcript and saves it where you chose, organized by course.
 >
 > - Saves plain and timestamped versions
 > - Retries by itself after a connection problem
 > - Skips recordings you already saved and never overwrites existing files
 > - Only captures the courses you list in Settings
 >
-> You need access to your course's Leccap recordings, a GitHub account, and a
-> repository with at least one commit on the main branch. Follow your course's
+> You need access to your course's Leccap recordings. To save to GitHub, you
+> also need a GitHub account and a repository with at least one commit on the
+> main branch. Follow your course's
 > rules on sharing recordings and transcripts; a private repository keeps them
 > visible only to you and people you invite.
 >
@@ -56,11 +57,12 @@ Description:
 ### Privacy
 
 **Single purpose:** Save transcripts of Leccap lecture recordings the user opens
-to a GitHub repository the user selects.
+to a GitHub repository the user selects, to the user's Downloads folder, or to both.
 
 | Field | Justification |
 | --- | --- |
 | `alarms` | Retries queued uploads and resumes an in-progress GitHub sign-in after the service worker is suspended. |
+| `downloads` | Saves transcripts as Markdown files in the user's Downloads folder when they choose to save to their computer. Files are only written, never read, and only under `Lecture Transcripts/`. |
 | `notifications` | Tells the user when an upload finishes or fails. Can be turned off in Settings. |
 | `storage` | Stores settings, the selected repository, GitHub tokens, and the pending upload queue locally. |
 | `unlimitedStorage` | Keeps transcripts queued while offline; the queue can hold up to 100 MiB, above the default quota. |
@@ -83,7 +85,8 @@ requires one manual publish before automatic publishing works again.
 
 > Transcript capture runs only on https://leccap.engin.umich.edu, which requires
 > a University of Michigan login, so capture cannot be exercised without one.
-> Without a login you can review the popup, Settings, and GitHub connection:
+> Without a login you can review the popup, Settings, and GitHub connection.
+> Choosing "This computer" in the popup needs no account at all.
 > 1. Create a GitHub repository with a README on the main branch.
 > 2. Open the popup, choose Install GitHub App, and select that repository.
 > 3. Enter OWNER/REPO, choose Save & Connect GitHub, and approve the code.
