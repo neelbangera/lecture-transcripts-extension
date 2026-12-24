@@ -1,90 +1,129 @@
+<div align="center">
+
+<img src="extension/icons/icon128.png" width="112" alt="Lecture Transcripts icon">
+
 # Lecture Transcripts
 
-A pure Chromium browser extension (Brave, Chrome, Edge, Arc, Vivaldi) that saves
-transcripts from the University of Michigan's Leccap recordings directly to a
-GitHub repository as Markdown, organized by course.
+**Open a lecture. Keep the transcript.**<br>
+A browser extension that saves University of Michigan Leccap transcripts to your own GitHub repository.
 
-No native helper app, terminal installer, or developer tools are required — just
-load the extension in your browser and connect GitHub.
+[![Download](https://img.shields.io/badge/Download-1F6FEB?style=for-the-badge&logo=googlechrome&logoColor=white)](https://github.com/neelbangera/lecture-transcripts-extension/releases/latest)
 
-It saves plain and timestamped transcripts, retries temporary upload failures
-automatically, and skips recordings you've already saved. Existing files are
-never overwritten.
+[![Latest release](https://img.shields.io/github/v/release/neelbangera/lecture-transcripts-extension?label=release&color=1F6FEB)](https://github.com/neelbangera/lecture-transcripts-extension/releases/latest)
+![Chrome, Brave, Edge and Arc](https://img.shields.io/badge/Chrome_·_Brave_·_Edge_·_Arc-555)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 
-## Requirements
+[What you get](#what-you-get) · [Install](#install) · [Settings](#settings) · [Privacy](#privacy) · [Development](#development)
 
-- Any Chromium desktop browser (Brave, Chrome, Edge, Arc, Vivaldi) on macOS,
-  Windows, or Linux.
-- Access to your course recordings on Leccap.
-- A GitHub account and a destination repository with at least one commit on
-  `main`.
+<img src="store-assets/screenshot-popup.png" alt="The extension's popup, showing lecture transcripts uploading to GitHub">
 
-*(Nothing to install on your OS — no Go, Xcode, Python, or Node.js required for
-users. Node.js 22+ is only needed if you are building from source.)*
+<sub>Shown with sample lectures.</sub>
+
+</div>
+
+Watch your lectures like you normally do. Each one you open is saved as a Markdown file, sorted by course, ready to search, annotate or hand to an AI study tool.
+
+## What you get
+
+```text
+lecture-transcripts/
+└── eecs484/
+    ├── 001.md
+    ├── 002.md
+    ├── discussions/
+    └── timestamped/
+        ├── 001.md
+        └── 002.md
+```
+
+Each file has the transcript, followed by its details:
+
+```markdown
+## Timestamped transcript
+
+[00:00] Last time we drew the ER diagram.
+[00:04] Today we turn it into tables.
+
+---
+course: 'EECS 484'
+term: '2026-fall'
+lecture: 2
+date: '2026-09-02'
+---
+```
+
+- **It saves by itself.** Transcripts upload as soon as a lecture loads. Prefer to choose? Turn off automatic capture.
+- **It never overwrites your files.** If you've edited a transcript, your version stays and the popup tells you.
+- **It survives bad Wi-Fi.** Uploads wait in a queue and retry until they go through.
+- **It skips repeats.** Lectures you've already saved aren't saved twice.
 
 ## Install
 
-### From a prebuilt release (no tools required)
+You need a GitHub repository with at least one commit on `main`. Make it private if you don't want others reading your transcripts.
 
-1. Download and unzip `lecture-transcripts-extension-v<VERSION>.zip` from
-   [GitHub Releases](https://github.com/neelbangera/lecture-transcripts-extension/releases).
-2. Open `brave://extensions` (or `chrome://extensions`) and turn on
-   **Developer mode**.
-3. Click **Load unpacked** and select the unzipped folder.
-4. Pin **Lecture Transcripts** to your toolbar.
+**Add the extension**
 
-### Connect GitHub (inside the extension)
+1. Download the ZIP from the [latest release](https://github.com/neelbangera/lecture-transcripts-extension/releases/latest) and unzip it.
+2. Open `chrome://extensions` (or `brave://extensions`) and turn on **Developer mode**.
+3. Click **Load unpacked** and pick the unzipped folder, then pin the extension.
 
-1. Click the **Lecture Transcripts** toolbar icon.
-2. Click **Install GitHub App** and grant access only to your destination
-   repository.
-3. Enter your repository (for example `your-username/lecture-transcripts` or its
-   GitHub URL) and click **Save & Connect GitHub**.
-4. Click **Open GitHub approval page** and approve the one-time code on GitHub.
-   *(Private repositories ask you to approve once to look up the repository ID,
-   and once more to grant repository-scoped publishing access.)*
+**Connect GitHub**
 
-## Usage
+1. Open the extension and click **Install GitHub App**. Give it access to only your transcripts repository.
+2. Enter the repository, such as `your-username/lecture-transcripts`, and click **Save & Connect GitHub**.
+3. Click **Open GitHub approval page** and approve the code. A private repository asks twice.
 
-Open **Settings** (gear icon in the popup) to add your courses and terms, turn
-off desktop notifications, toggle **Save timestamped transcripts**, or disable
-**Automatic capture**.
+**Add your courses**
 
-Open any supported Leccap lecture or discussion recording while signed in:
+Click the gear, add each course and term, then open a lecture on Leccap.
 
-- With **Automatic capture** on (default), transcripts capture and upload
-  automatically as soon as the lecture loads.
-- With **Automatic capture** off, click Leccap's **Show Transcript** button to
-  save a recording.
+## Settings
 
-Saved files are organized by course, for example `eecs484/001.md` and
-`eecs484/timestamped/001.md`. Discussions go in a `discussions` folder; only the
-first captured section of each discussion is saved.
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Automatic capture | on | Saves each lecture when it loads. When off, click **Show Transcript** on Leccap to save one |
+| Save timestamped transcripts | on | Adds a second copy with a time on every line |
+| Desktop notifications | on | Tells you when an upload finishes or fails |
+| Courses | | The courses and terms to save, with an optional discussion section |
 
-If an upload fails while offline, it stays in the extension's durable queue and
-retries automatically. If an existing remote file differs from a new capture,
-the popup reports a conflict without overwriting your file.
+<details>
+<summary><b>See the settings page</b></summary>
+<br>
 
-## Building from source (contributors)
+![The settings page, with the GitHub repository, capture options and course list](store-assets/screenshot-settings.png)
 
-Requires Node.js 22+:
+</details>
+
+<details>
+<summary><b>How discussions are saved</b></summary>
+<br>
+
+Discussions go in their own folder. Only the first section captured for each discussion is saved. Set a preferred section, such as `012`, to skip all the others.
+
+</details>
+
+## Privacy
+
+Transcripts go straight from your browser to your repository. There's no server in between, and no analytics. The extension runs only on Leccap and doesn't read your UMich password.
+
+Read the [privacy policy](docs/PRIVACY.md), or how [permissions and tokens](docs/SECURITY.md) are handled.
+
+## Development
+
+Requires Node.js 22 or newer.
 
 ```sh
 git clone https://github.com/neelbangera/lecture-transcripts-extension.git
 cd lecture-transcripts-extension
 npm ci
-npm run build
-```
-
-Then load `dist/extension` via **Load unpacked** in `brave://extensions` (or
-`chrome://extensions`).
-
-Run typecheck and tests:
-
-```sh
+npm run build       # then load dist/extension as unpacked
 npm run typecheck
 npm test
 ```
 
-For more details, see [docs/SETUP.md](docs/SETUP.md) and
-[docs/SECURITY.md](docs/SECURITY.md).
+See the [setup guide](docs/SETUP.md) for more, including how to use your own GitHub App.
+
+<div align="center">
+<br>
+<sub>Lecture Transcripts is an independent project, not affiliated with the University of Michigan or GitHub.</sub>
+</div>
