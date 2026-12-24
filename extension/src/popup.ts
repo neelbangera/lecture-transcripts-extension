@@ -80,6 +80,12 @@ const overflowSection = element<HTMLElement>("overflow-section");
 const overflowCount = element<HTMLSpanElement>("overflow-count");
 const overflowList = element<HTMLUListElement>("overflow-list");
 const clearNoticesButton = element<HTMLButtonElement>("clear-notices-button");
+const connectPrompt = element<HTMLElement>("connect-prompt");
+const connectPromptButton = element<HTMLButtonElement>("connect-prompt-button");
+const attentionSection = element<HTMLElement>("attention-section");
+const attentionCount = element<HTMLSpanElement>("attention-count");
+const attentionList = element<HTMLUListElement>("attention-list");
+const queueSection = element<HTMLElement>("queue-section");
 const queueCount = element<HTMLSpanElement>("queue-count");
 const queueCopy = element<HTMLParagraphElement>("queue-copy");
 const jobList = element<HTMLUListElement>("job-list");
@@ -156,6 +162,7 @@ function send(message: ExtensionMessage): Promise<BackgroundResponse> {
 function setBusy(value: boolean): void {
   loading = value;
   connectButton.disabled = value;
+  connectPromptButton.disabled = value;
   resetButton.disabled = value;
   resetDestinationButton.disabled = value;
   refreshButton.disabled = value;
@@ -382,17 +389,62 @@ function renderAuthorization(
   renderExpiry(auth.expiresAt);
 }
 
+interface RowParts {
+  id: string;
+  title: string;
+  sub: string;
+  status: string;
+  variant: JobChipVariant;
+  meta: string;
+}
+
+/**
+ * One selectable row. `ui/rows.js` shows `[data-detail]` and the buttons in the
+ * action bar for the selected row, so they stay in the row as plain markup.
+ */
+function buildRow(parts: RowParts): { item: HTMLLIElement; actions: HTMLDivElement } {
+  const item = document.createElement("li");
+  item.className = "row job";
+  item.dataset.rowId = parts.id;
+
+  const mark = document.createElement("span");
+  mark.className = `mark mark-${parts.variant}`;
+  mark.setAttribute("aria-hidden", "true");
+  const title = document.createElement("span");
+  title.className = "row-title job-title";
+  title.textContent = parts.title;
+  title.title = parts.title;
+  const sub = document.createElement("span");
+  sub.className = "row-sub";
+  sub.textContent = parts.sub;
+  const state = document.createElement("span");
+  state.className = `row-state row-state-${parts.variant}`;
+  // "Conflict — manual review needed" shows as "Conflict"; the bar has it all.
+  state.textContent = parts.status.split(/ — |; /)[0];
+
+  const more = document.createElement("div");
+  more.className = "row-more";
+  const detail = document.createElement("div");
+  detail.dataset.detail = "";
+  const full = document.createElement("strong");
+  full.textContent = parts.status;
+  const meta = document.createElement("span");
+  meta.className = "job-meta";
+  meta.textContent = parts.meta;
+  detail.append(full, meta);
+  const actions = document.createElement("div");
+  actions.className = "button-row job-actions";
+  more.append(detail, actions);
+
+  item.append(mark, title, sub, state, more);
+  return { item, actions };
+}
+
 function renderOverflow(notices: OverflowNotice[]): void {
   overflowCount.textContent = String(notices.length);
   overflowList.replaceChildren();
   overflowSection.classList.toggle("hidden", notices.length === 0);
   for (const [index, notice] of notices.entries()) {
-    const item = document.createElement("li");
-    item.className = "job";
-    const titleRow = document.createElement("div");
-    titleRow.className = "job-title-row";
-    const title = document.createElement("span");
-    title.className = "job-title";
     const noticeNumber = identityFromSummary({
       jobId: 0,
       lectureKey: notice.lectureKey,
@@ -409,61 +461,31 @@ function renderOverflow(notices: OverflowNotice[]): void {
       lectureDate: notice.lectureDate,
       displayTitle: notice.displayTitle ?? null,
     });
-    title.textContent = displayTitleFor(
-      noticeNumber.kind,
-      noticeNumber.lectureNumber,
-      notice.displayTitle,
-    );
-    const chip = document.createElement("span");
-    const chipVariant = notice.reason === "stale_derived_identity" ? "warn" : "error";
-    chip.className = `job-status job-status-${chipVariant}`;
-    chip.textContent = statusLabel(notice.reason);
-    titleRow.append(title, chip);
-    const meta = document.createElement("span");
-    meta.className = "job-meta";
     const date = formatLectureDate(notice.lectureDate);
-    meta.textContent = notice.staleLectureKey
-      ? `was ${notice.staleLectureKey}${date ? ` · ${date}` : ""}`
-      : [date, `captured ${formatCapturedAt(notice.capturedAt)}`].filter(Boolean).join(" · ");
-    const actions = document.createElement("div");
-    actions.className = "job-actions";
+    const { item, actions } = buildRow({
+      id: `notice-${notice.lectureKey}-${notice.capturedAt}-${index}`,
+      title: displayTitleFor(noticeNumber.kind, noticeNumber.lectureNumber, notice.displayTitle),
+      sub: date,
+      status: statusLabel(notice.reason),
+      variant: notice.reason === "stale_derived_identity" ? "warn" : "error",
+      meta: notice.staleLectureKey
+        ? `was ${notice.staleLectureKey}${date ? ` · ${date}` : ""}`
+        : [date, `captured ${formatCapturedAt(notice.capturedAt)}`].filter(Boolean).join(" · "),
+    });
     const dismiss = document.createElement("button");
-    dismiss.className = "button secondary";
+    dismiss.className = "button secondary small";
     dismiss.type = "button";
     dismiss.textContent = "Dismiss";
     dismiss.addEventListener("click", () => {
       void dismissNotice(index);
     });
     actions.append(dismiss);
-    item.append(titleRow, meta, actions);
     overflowList.append(item);
   }
 }
 
 function renderJob(job: JobSummary): HTMLLIElement {
-  const item = document.createElement("li");
-  item.className = "job";
-
-  const titleRow = document.createElement("div");
-  titleRow.className = "job-title-row";
-
   const identity = identityFromSummary(job);
-  const title = document.createElement("span");
-  title.className = "job-title";
-  title.textContent = displayTitleFor(
-    identity.kind,
-    identity.lectureNumber,
-    job.displayTitle,
-  );
-
-  const chip = document.createElement("span");
-  chip.className = `job-status job-status-${jobChipVariant(job.status)}`;
-  chip.textContent = statusLabel(job.status);
-
-  titleRow.append(title, chip);
-
-  const meta = document.createElement("span");
-  meta.className = "job-meta";
   const date = formatLectureDate(job.lectureDate);
   const remote = job.remoteFileKind === "malformed"
     ? "remote file is malformed"
@@ -472,16 +494,20 @@ function renderJob(job: JobSummary): HTMLLIElement {
       : job.remoteFileKind
         ? `remote ${job.remoteFileKind}`
         : "";
-  meta.textContent = [date, job.targetPath, remote].filter(Boolean).join(" · ");
-  item.append(titleRow, meta);
+  const { item, actions } = buildRow({
+    id: `job-${job.jobId}`,
+    title: displayTitleFor(identity.kind, identity.lectureNumber, job.displayTitle),
+    sub: job.targetPath.replace(/\.md$/, ""),
+    status: statusLabel(job.status),
+    variant: jobChipVariant(job.status),
+    meta: [date, job.targetPath, remote].filter(Boolean).join(" · "),
+  });
 
   const canRetry = canRetryJob(job.status);
   const canDiscard = canDiscardJob(job.status);
-  const actions = document.createElement("div");
-  actions.className = "job-actions";
   if (canRetry) {
     const retry = document.createElement("button");
-    retry.className = "button secondary";
+    retry.className = "button secondary small";
     retry.type = "button";
     retry.textContent = "Retry";
     retry.addEventListener("click", () => {
@@ -491,7 +517,7 @@ function renderJob(job: JobSummary): HTMLLIElement {
   }
   if (canDiscard) {
     const discard = document.createElement("button");
-    discard.className = "button danger";
+    discard.className = "button danger small";
     discard.type = "button";
     discard.textContent = "Discard local row";
     discard.addEventListener("click", () => {
@@ -501,17 +527,17 @@ function renderJob(job: JobSummary): HTMLLIElement {
   }
   if (job.remoteContentHash) {
     const copyHash = document.createElement("button");
-    copyHash.className = "button secondary";
+    copyHash.className = "button secondary small";
     copyHash.type = "button";
     copyHash.textContent = "Copy hash";
     copyHash.addEventListener("click", () => {
       void copyText(job.remoteContentHash as string).then((copied) => {
-        flashButton(copyHash, copied ? "Copied" : "Copy failed");
+        setOutcome(copied ? "Hash copied" : "Copy failed", copied ? "success" : "error");
       });
     });
     actions.append(copyHash);
   }
-  if (actions.childElementCount > 0) item.append(actions);
+  if (actions.childElementCount === 0) actions.remove();
   return item;
 }
 
@@ -519,6 +545,7 @@ function renderJobs(status: UploaderStatus | null, append = false): void {
   if (!append) {
     loadedJobs = [];
     jobList.replaceChildren();
+    attentionList.replaceChildren();
   }
   const previousLength = loadedJobs.length;
   if (status) {
@@ -530,11 +557,17 @@ function renderJobs(status: UploaderStatus | null, append = false): void {
   }
   const jobsToRender = append ? loadedJobs.slice(previousLength) : loadedJobs;
   for (const job of jobsToRender) {
-    jobList.append(renderJob(job));
+    (jobChipVariant(job.status) === "error" ? attentionList : jobList).append(renderJob(job));
   }
   const total = status ? Object.values(status.counts).reduce((sum, count) => sum + count, 0) : loadedJobs.length;
-  queueCount.textContent = String(total);
+  queueCount.textContent = String(Math.max(0, total - attentionList.childElementCount));
   queueCopy.classList.toggle("hidden", total > 0);
+  attentionCount.textContent = String(attentionList.childElementCount);
+  attentionSection.classList.toggle("hidden", attentionList.childElementCount === 0);
+  queueSection.classList.toggle(
+    "hidden",
+    attentionList.childElementCount > 0 && jobList.childElementCount === 0 && nextBeforeJobId === null,
+  );
   clearUploadedButton.classList.toggle("hidden", clearableJobs(loadedJobs).length === 0);
   clearConflictsButton.classList.toggle("hidden", conflictJobs(loadedJobs).length === 0);
   loadMoreButton.classList.toggle("hidden", nextBeforeJobId === null);
@@ -558,6 +591,13 @@ function render(snapshot: ExtensionSnapshot, append = false): void {
   }
 
   drainState.textContent = status?.drainState ?? "idle";
+  drainState.classList.toggle("hidden", drainState.textContent === "idle");
+  const needsConnection = status !== null && currentDestination != null
+    && (status.authState === "not_connected" || status.authState === "reauthorization_required");
+  connectPrompt.classList.toggle("hidden", !needsConnection);
+  connectPromptButton.textContent = status?.authState === "reauthorization_required"
+    ? "Reconnect GitHub"
+    : "Connect GitHub";
   versions.textContent = `Extension ${status?.extensionVersion ?? "—"}`;
   if (repoLabel && currentDestination) {
     destinationBadge.textContent = `${repoLabel} (${currentDestination.branch})`;
@@ -767,6 +807,7 @@ async function clearNotices(count: number): Promise<void> {
 }
 
 connectButton.addEventListener("click", () => void connect());
+connectPromptButton.addEventListener("click", () => void connect());
 saveDestinationButton.addEventListener("click", () => void saveAndConnectDestination());
 destinationRepoInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {

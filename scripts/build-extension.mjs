@@ -141,6 +141,7 @@ for (const file of ["popup.html", "popup.css", "options.html", "options.css", "a
   await writeFile(join(outputRoot, file), contents);
 }
 await cp(join(extensionRoot, "icons"), join(outputRoot, "icons"), { recursive: true });
+await cp(join(extensionRoot, "ui"), join(outputRoot, "ui"), { recursive: true });
 await writeFile(join(outputRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
 console.log(`build-extension: wrote ${outputRoot}`);

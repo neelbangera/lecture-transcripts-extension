@@ -1,0 +1,9 @@
+/* One-line results and warnings. Put them in an aria-live element. */
+@layer ui {
+  .notice { color: var(--muted); font-size: var(--text-s); line-height: 18px; overflow-wrap: anywhere; }
+  .notice:empty { display: none; }
+  .notice-success { color: var(--success); font-weight: 500; }
+  .notice-warn { color: var(--warning); font-weight: 500; }
+  .notice-error { color: var(--danger); font-weight: 500; }
+  .error-list { padding: 10px 14px 10px 30px; border: 1px solid var(--danger); border-radius: var(--radius-m); color: var(--danger); font-size: var(--text-s); list-style: disc; }
+}

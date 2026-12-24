@@ -187,22 +187,22 @@ const COURSE_TEMPLATE = `
   <legend>Course</legend>
   <div class="field-grid">
     <label class="field">Page course text
-      <input data-field="pageCourseText" type="text" autocomplete="off" spellcheck="false" placeholder="EECS 484" />
+      <input class="input" data-field="pageCourseText" type="text" autocomplete="off" spellcheck="false" placeholder="EECS 484" />
     </label>
     <label class="field">Course name
-      <input data-field="courseName" type="text" autocomplete="off" spellcheck="false" placeholder="EECS 484" />
+      <input class="input" data-field="courseName" type="text" autocomplete="off" spellcheck="false" placeholder="EECS 484" />
     </label>
     <label class="field">Course slug
-      <input data-field="courseSlug" type="text" autocomplete="off" spellcheck="false" placeholder="eecs484" />
+      <input class="input" data-field="courseSlug" type="text" autocomplete="off" spellcheck="false" placeholder="eecs484" />
     </label>
     <label class="field">Preferred discussion section (optional)
-      <input data-field="preferredDiscussionSection" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="012" />
+      <input class="input" data-field="preferredDiscussionSection" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="012" />
     </label>
   </div>
   <div class="field field-terms">
     <span class="field-label">Supported terms</span>
     <div class="term-row">
-      <select data-term-select aria-label="Choose a supported term"></select>
+      <select class="input" data-term-select aria-label="Choose a supported term"></select>
       <button class="button secondary add-term" type="button">Add term</button>
     </div>
     <ul class="term-chips" data-term-chips aria-label="Selected terms"></ul>
@@ -257,7 +257,7 @@ function addTerm(card: ParentNode): void {
 
 function createCourseCard(course?: CourseConfig): HTMLFieldSetElement {
   const card = document.createElement("fieldset");
-  card.className = "course card";
+  card.className = "course group";
   card.dataset.course = "";
   card.innerHTML = COURSE_TEMPLATE;
 

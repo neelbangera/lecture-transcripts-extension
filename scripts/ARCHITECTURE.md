@@ -66,7 +66,7 @@ and the rendered per-user Chrome host manifest.
   `define: { __STAGE0_SELECTORS__: JSON.stringify(selectorsFixture) }`. The
   built content bundle therefore contains the verified selectors and has no
   runtime dependency on the fixture path.
-- Copies `popup.html`, `popup.css`, `options.html`, `options.css`, the whole
+- Copies `popup.html`, `popup.css`, `options.html`, `options.css`, `ui/`, the whole
   `extension/icons/` directory, and a pretty-printed `manifest.json`
   (2-space indent, trailing newline).
 - Does not embed the course mapping; `extension/src/course-config.ts` holds the

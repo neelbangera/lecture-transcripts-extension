@@ -26,6 +26,14 @@ const popupCss = readFileSync(
   fileURLToPath(new URL("../extension/popup.css", import.meta.url)),
   "utf8",
 );
+const tokensCss = readFileSync(
+  fileURLToPath(new URL("../extension/ui/tokens.css", import.meta.url)),
+  "utf8",
+);
+const baseCss = readFileSync(
+  fileURLToPath(new URL("../extension/ui/base.css", import.meta.url)),
+  "utf8",
+);
 const popupHtml = readFileSync(
   fileURLToPath(new URL("../extension/popup.html", import.meta.url)),
   "utf8",
@@ -70,78 +78,18 @@ function tokensIn(block: string): Record<string, string> {
   return tokens;
 }
 
-/** Extract the `--token: rgba(r, g, b, a)` washes declared inside one block. */
-function washesIn(block: string): Record<string, [number, number, number, number]> {
-  const washes: Record<string, [number, number, number, number]> = {};
-  for (const match of block.matchAll(
-    /--([a-z-]+):\s*rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([0-9.]+)\s*\)\s*;/g,
-  )) {
-    washes[match[1]] = [
-      Number(match[2]),
-      Number(match[3]),
-      Number(match[4]),
-      Number(match[5]),
-    ];
-  }
-  return washes;
-}
-
-function hexToRgb(hex: string): [number, number, number] {
-  let normalized = hex.replace("#", "").toLowerCase();
-  if (normalized.length === 3) {
-    normalized = normalized
-      .split("")
-      .map((character) => character + character)
-      .join("");
-  }
-  return [
-    parseInt(normalized.slice(0, 2), 16),
-    parseInt(normalized.slice(2, 4), 16),
-    parseInt(normalized.slice(4, 6), 16),
-  ];
-}
-
-function rgbToHex([r, g, b]: [number, number, number]): string {
-  return `#${[r, g, b]
-    .map((value) => Math.round(value).toString(16).padStart(2, "0"))
-    .join("")}`;
-}
-
-/** Composite a translucent wash over an opaque backdrop into one hex. */
-function compositeWash(
-  wash: [number, number, number, number],
-  backdropHex: string,
-): string {
-  const [wr, wg, wb, alpha] = wash;
-  const [br, bg, bb] = hexToRgb(backdropHex);
-  return rgbToHex([
-    wr * alpha + br * (1 - alpha),
-    wg * alpha + bg * (1 - alpha),
-    wb * alpha + bb * (1 - alpha),
-  ]);
-}
-
-function schemeTokens(): {
-  light: Record<string, string>;
-  dark: Record<string, string>;
-  lightWashes: Record<string, [number, number, number, number]>;
-  darkWashes: Record<string, [number, number, number, number]>;
-} {
-  const rootMatch = popupCss.match(/:root\s*\{([\s\S]*?)\n\}/);
-  const darkMatch = popupCss.match(
+/** The light and dark color sets in ui/tokens.css. */
+function schemeTokens(): { light: Record<string, string>; dark: Record<string, string> } {
+  const root = tokensCss.match(/:root\s*\{([\s\S]*?)\n\}/);
+  const dark = tokensCss.match(
     /@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{([\s\S]*?)\n\s*\}/,
   );
-  if (!rootMatch || !darkMatch) throw new Error("popup.css token blocks not found");
-  return {
-    light: tokensIn(rootMatch[1]),
-    dark: tokensIn(darkMatch[1]),
-    lightWashes: washesIn(rootMatch[1]),
-    darkWashes: washesIn(darkMatch[1]),
-  };
+  if (!root || !dark) throw new Error("ui/tokens.css token blocks not found");
+  return { light: tokensIn(root[1]), dark: tokensIn(dark[1]) };
 }
 
 describe("WCAG contrast on design tokens", () => {
-  const { light, dark, lightWashes, darkWashes } = schemeTokens();
+  const { light, dark } = schemeTokens();
 
   it("parses a full light and dark token set", () => {
     expect(Object.keys(light).length).toBeGreaterThan(10);
@@ -152,73 +100,42 @@ describe("WCAG contrast on design tokens", () => {
     ["light", light],
     ["dark", dark],
   ] as const) {
-    it(`${name} scheme text pairings meet AA (4.5:1)`, () => {
-      const pairs: Array<[string, string, string]> = [
-        ["primary buttons", tokens["primary-fg"], tokens["primary-bg"]],
-        ["body text", tokens["fg"], tokens["bg"]],
-        ["secondary text", tokens["muted"], tokens["bg"]],
-        ["secondary buttons", tokens["secondary-fg"], tokens["secondary-bg"]],
-        ["pill labels", tokens["pill-fg"], tokens["pill-bg"]],
-      ];
-      for (const [label, foreground, background] of pairs) {
-        expect(foreground, `missing token for ${label}`).toBeTruthy();
-        expect(background, `missing token for ${label}`).toBeTruthy();
-        expect(
-          contrastRatio(foreground, background),
-          `${name} ${label} (${foreground} on ${background})`,
-        ).toBeGreaterThanOrEqual(4.5);
+    // Every surface text can sit on: page, panel, selected row, keycap or chip.
+    for (const surface of ["bg", "raised", "selected", "key"]) {
+      it(`${name} scheme text meets AA (4.5:1) on ${surface}`, () => {
+        for (const ink of ["fg", "muted"]) {
+          expect(
+            contrastRatio(tokens[ink], tokens[surface]),
+            `${name} ${ink} (${tokens[ink]}) on ${surface} (${tokens[surface]})`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      });
+    }
+
+    it(`${name} scheme status and link text meets AA on page, panel and selected row`, () => {
+      for (const ink of ["success", "warning", "danger", "tint"]) {
+        for (const surface of ["bg", "raised", "selected"]) {
+          expect(
+            contrastRatio(tokens[ink], tokens[surface]),
+            `${name} ${ink} (${tokens[ink]}) on ${surface} (${tokens[surface]})`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
       }
     });
 
-    it(`${name} scheme focus ring is visible (3:1)`, () => {
-      const ring = tokens["primary-bg"];
-      for (const [label, surface] of [
-        ["page background", tokens["bg"]],
-        ["card surface", tokens["card-bg"]],
-      ] as const) {
-        expect(
-          contrastRatio(ring, surface),
-          `${name} focus ring on ${label}`,
-        ).toBeGreaterThanOrEqual(3);
-      }
+    it(`${name} scheme filled controls meet AA`, () => {
+      expect(contrastRatio(tokens["primary-fg"], tokens["primary-bg"])).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(tokens["tint-fg"], tokens["tint"])).toBeGreaterThanOrEqual(4.5);
     });
 
-    it(`${name} scheme status chips meet AA over their wash`, () => {
-      const washes = name === "light" ? lightWashes : darkWashes;
-      const jobBg = tokens["job-bg"];
-      // Chips composite their semantic wash over the job row background, so
-      // the ink has to clear AA against the blended color, not the raw wash.
-      const chips: Array<[string, string, string]> = [
-        ["success chip", tokens["success"], "success-bg"],
-        ["warn chip", tokens["notice"], "warn-bg"],
-        ["error chip", tokens["danger"], "danger-bg"],
-      ];
-      for (const [label, ink, washToken] of chips) {
-        const wash = washes[washToken];
-        expect(wash, `${name} missing ${washToken}`).toBeTruthy();
-        const surface = compositeWash(wash, jobBg);
-        expect(
-          contrastRatio(ink, surface),
-          `${name} ${label} (${ink} on ${surface})`,
-        ).toBeGreaterThanOrEqual(4.5);
-      }
-      // The neutral chip is ink on an opaque fill.
-      expect(
-        contrastRatio(tokens["pill-fg"], tokens["pill-bg"]),
-        `${name} neutral chip`,
-      ).toBeGreaterThanOrEqual(4.5);
-    });
-
-    it(`${name} scheme notice inks meet AA on their surfaces`, () => {
-      for (const [label, ink] of [
-        ["success notice", tokens["success"]],
-        ["warn notice", tokens["notice"]],
-        ["error notice", tokens["danger"]],
-      ] as const) {
-        expect(
-          contrastRatio(ink, tokens["card-bg"]),
-          `${name} ${label} on card`,
-        ).toBeGreaterThanOrEqual(4.5);
+    it(`${name} scheme field borders and focus ring are visible (3:1)`, () => {
+      for (const line of ["field-line", "tint"]) {
+        for (const surface of ["bg", "raised"]) {
+          expect(
+            contrastRatio(tokens[line], tokens[surface]),
+            `${name} ${line} on ${surface}`,
+          ).toBeGreaterThanOrEqual(3);
+        }
       }
     });
   }
@@ -250,7 +167,7 @@ describe("popup and auth page structure", () => {
       /id="authorization-announce"[^>]*aria-live="polite"/,
     );
     expect(authHtml).toMatch(/id="auth-announce"[^>]*aria-live="polite"/);
-    expect(popupCss).toContain(".visually-hidden");
+    expect(baseCss).toContain(".visually-hidden");
   });
 });
 

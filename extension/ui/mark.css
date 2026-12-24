@@ -1,0 +1,9 @@
+/* Status marks. Four different shapes, so colour is never the only signal.
+   Always sits next to a word. */
+@layer ui {
+  .mark { flex: none; width: 16px; height: 16px; background: var(--muted); mask: var(--shape) center / 16px 16px no-repeat; }
+  .mark, .mark-info { --shape: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="%23000" stroke-width="1.6"/></svg>'); }
+  .mark-success { background: var(--success); --shape: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm3.8 5.2-4.7 5-2.900-2.900 1.100-1.100 1.800 1.800 3.600-3.900Z"/></svg>'); }
+  .mark-warn { background: var(--warning); --shape: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="%23000" stroke-width="1.6"/><path d="M8 4.2a3.800 3.800 0 0 1 0 7.600Z"/></svg>'); }
+  .mark-error { background: var(--danger); --shape: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm-.85 3.300h1.700v4.500h-1.700Zm0 5.700h1.700v1.700h-1.700Z"/></svg>'); }
+}

@@ -4,48 +4,46 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>GitHub authorization code</title>
+    <link rel="stylesheet" href="ui/tokens.css" />
+    <link rel="stylesheet" href="ui/base.css" />
+    <link rel="stylesheet" href="ui/button.css" />
+    <link rel="stylesheet" href="ui/notice.css" />
+    <link rel="stylesheet" href="ui/code.css" />
+    <link rel="stylesheet" href="ui/page.css" />
     <link rel="stylesheet" href="popup.css" />
     <style>
       .auth-page {
         max-width: 460px;
-        margin: 0 auto;
       }
-      .auth-page .code {
-        display: block;
-        width: 100%;
-        text-align: center;
-        font-size: 28px;
-        letter-spacing: 0.16em;
+      .auth-page .stack {
+        display: grid;
+        gap: 14px;
       }
       .auth-page .code-row {
-        flex-direction: column;
-        align-items: stretch;
-      }
-      .auth-page .code-row .button {
-        width: 100%;
-        text-align: center;
+        grid-template-columns: 1fr;
       }
     </style>
   </head>
   <body>
-    <main class="panel auth-page">
-      <header class="header">
+    <main class="page auth-page">
+      <header class="page-header">
+        <img src="icons/icon128.png" alt="" />
         <div>
           <h1>GitHub authorization</h1>
           <p id="auth-status" class="muted" aria-live="polite">Waiting for authorization code…</p>
         </div>
       </header>
 
-      <section class="card" aria-live="polite">
+      <section class="stack" aria-live="polite">
         <h2>Your code</h2>
         <p id="auth-copy" class="muted">
           Approve the Lecture Transcripts app on GitHub to authorize uploads to your selected repository.
         </p>
         <div id="auth-code-row" class="code-row">
-          <code id="auth-code" class="code"></code>
+          <code id="auth-code" class="big-code large"></code>
           <button id="auth-copy-code" class="button secondary" type="button">Copy code</button>
         </div>
-        <p id="auth-expiry" class="muted" aria-live="off"></p>
+        <p id="auth-expiry" class="muted numeric" aria-live="off"></p>
         <p id="auth-announce" class="visually-hidden" aria-live="polite"></p>
         <a id="auth-github-link" class="button primary" target="_blank" rel="noopener noreferrer">Open GitHub approval page</a>
         <p id="auth-fallback" class="muted">

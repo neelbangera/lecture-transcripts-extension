@@ -1,0 +1,26 @@
+/* .button with .primary, .secondary or .danger, plus .icon-button. */
+@layer ui {
+  .button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 32px; padding: 5px 12px;
+    border: 1px solid transparent; border-radius: var(--radius-s);
+    font-size: var(--text-m); font-weight: 500; line-height: 20px; text-decoration: none; white-space: nowrap;
+    cursor: pointer; transition: background-color 0.12s;
+  }
+  .button.small { min-height: 28px; padding: 3px 10px; font-size: var(--text-s); }
+  .primary { background: var(--primary-bg); color: var(--primary-fg); }
+  .primary:hover { background: color-mix(in srgb, var(--primary-bg) 86%, var(--bg)); }
+  .secondary { background: var(--raised); border-color: var(--line); color: var(--fg); }
+  .secondary:hover { background: var(--selected); }
+  .danger { background: transparent; border-color: color-mix(in srgb, var(--danger) 45%, transparent); color: var(--danger); }
+  .danger:hover { background: color-mix(in srgb, var(--danger) 10%, transparent); }
+  .button:active { transform: translateY(1px); }
+  .button:disabled { cursor: default; opacity: 0.5; transform: none; }
+  .button[aria-busy="true"] { cursor: progress; }
+
+  .icon-button {
+    display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0;
+    border: 0; border-radius: var(--radius-s); background: none; color: var(--muted); cursor: pointer;
+  }
+  .icon-button:hover { background: var(--selected); color: var(--fg); }
+}

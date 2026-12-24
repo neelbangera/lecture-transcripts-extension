@@ -1,0 +1,24 @@
+/* A list with one selected row. Add rows.js and an action bar for keys and actions. */
+@layer ui {
+  .list-head { display: flex; align-items: baseline; gap: 6px; padding: 14px 16px 4px; color: var(--muted); font-size: var(--text-s); }
+  .list-head :is(h2, h3) { font-size: var(--text-s); font-weight: 500; }
+  .list-head .text-button { margin-left: auto; }
+  .list-note { padding: 2px 16px 6px; }
+
+  .rows { padding: 0 8px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 40px; padding: 0 8px; border-radius: var(--radius-m); }
+  .row-title { flex: 0 1 auto; min-width: 0; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .row-sub { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: var(--text-s); }
+  .row-state { flex: 0 1 auto; max-width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: var(--text-s); }
+  .row-state-error { color: var(--danger); font-weight: 500; }
+  .row-state-warn { color: var(--warning); font-weight: 500; }
+  .row-more { flex-basis: 100%; padding: 0 0 10px 26px; }
+  .row-more .button-row { margin-top: 6px; }
+
+  /* With rows.js running, details and actions move to the action bar. */
+  [role="listbox"] .row { flex-wrap: nowrap; cursor: default; }
+  [role="listbox"] .row-more { display: none; }
+  [role="listbox"] .row:hover { background: color-mix(in srgb, var(--selected) 45%, transparent); }
+  [role="listbox"] .row[aria-selected="true"] { background: var(--selected); }
+  [role="listbox"] .row:focus-visible { outline-offset: -2px; }
+}

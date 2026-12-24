@@ -1,0 +1,59 @@
+/* Page defaults, the popup frame, and small pieces other parts share.
+   Needed by every other file. */
+@layer ui {
+  *, *::before, *::after { box-sizing: border-box; }
+  body, h1, h2, h3, p, ul, fieldset { margin: 0; }
+  ul { padding: 0; list-style: none; }
+  fieldset { padding: 0; border: 0; min-width: 0; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  svg { flex: none; }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font: 400 var(--text-m) / 20px var(--font);
+    -webkit-font-smoothing: antialiased;
+    accent-color: var(--tint);
+    caret-color: var(--tint);
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+  ::selection { background: var(--tint); color: var(--tint-fg); }
+  :focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+
+  h1 { font-size: var(--text-l); line-height: 20px; font-weight: 600; }
+  h2 { font-size: var(--text-m); line-height: 20px; font-weight: 600; }
+  a { color: var(--tint); text-underline-offset: 3px; }
+  code { font: 400 var(--text-s) / 18px var(--mono); }
+  .muted { color: var(--muted); font-size: var(--text-s); line-height: 18px; }
+
+  /* A fixed frame, so the popup never jumps while data loads. */
+  .popup { display: flex; flex-direction: column; width: 390px; height: 540px; overflow: hidden; }
+  .popup-body { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 8px; }
+  .popup-header { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; border-bottom: 1px solid var(--line); }
+  .popup-header > div { flex: 1; min-width: 0; }
+  .popup-header img { width: 24px; height: 24px; border-radius: 5px; }
+  .popup-header p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .text-button { padding: 2px 4px; border: 0; border-radius: 4px; background: none; color: var(--muted); font-size: var(--text-s); font-weight: 500; cursor: pointer; }
+  .text-button:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+  .text-button:disabled { opacity: 0.5; cursor: default; }
+
+  .button-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  kbd {
+    display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px;
+    border-radius: 5px; background: var(--key); color: var(--muted);
+    font: 500 11px / 20px var(--font);
+  }
+
+  /* For counts and countdowns. Not for text: it also widens hyphens. */
+  .numeric { font-variant-numeric: tabular-nums; }
+
+  .hidden, [hidden] { display: none !important; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+}

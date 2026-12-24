@@ -42,10 +42,10 @@ The build is the only supported way to produce a loadable extension. It:
 - reads and validates `extension-tests/fixtures/lecture-page.selectors.json` and fails on a missing file, invalid JSON, or a missing required selector field (`transcriptButtonSelector`, `transcriptContainerSelector`, `timestampFormat`, the three capture objects, `lectureDateSource.dateSelector`/`dateRegex`, `completionIndicator.selector`/`mode`, `loadingTextMarkers`, positive `stabilityDebounceMs`/`sanityMinChars`);
 - reads `extension-tests/fixtures/course-mapping.json` and fails when `courseMappings` is missing or empty;
 - bundles four entry points into `dist/extension/`: `content.js` (IIFE, with the selectors inlined as the compile-time define `__STAGE0_SELECTORS__`), `background.js` (ESM), `popup.js` (ESM), `options.js` (ESM);
-- copies `popup.html`, `popup.css`, `options.html`, `options.css`, and `icons/`;
+- copies the HTML pages, `popup.css`, `options.css`, `ui/`, and `icons/`;
 - rewrites `manifest.json` with the `package.json` version.
 
-The built extension never reads a fixture path at runtime. Output inventory: `dist/extension/{manifest.json, background.js, content.js, popup.js, options.js, popup.html, popup.css, options.html, options.css, icons/icon128.png}`. `dist/` is gitignored.
+The built extension never reads a fixture path at runtime. Output inventory: `dist/extension/{manifest.json, background.js, content.js, popup.js, options.js, popup.html, popup.css, options.html, options.css, ui/, icons/icon128.png}`. `dist/` is gitignored.
 
 ### How the pieces are loaded
 
@@ -108,10 +108,11 @@ The uploader owns queue and GitHub state. The extension surfaces `uploaded`/`unc
 | File | Role | Key exports / surface |
 | --- | --- | --- |
 | `manifest.json` | MV3 declaration: permissions, host allowlist, action, options UI, content script, icon | n/a |
-| `popup.html` | Popup shell: connection summary, authorization card, actions, pending handoffs, overflow list, queue list, versions, Settings button | element IDs consumed by `popup.ts` |
-| `popup.css` | Popup styling (light/dark custom properties, cards, pills, notices) | n/a |
+| `popup.html` | Popup shell: connection summary, sign-in code, attention list, queue list, overflow list, action bar, Actions menu, Settings button | element IDs consumed by `popup.ts` |
+| `popup.css` | Popup-only styles, loaded after `ui/` | n/a |
 | `options.html` | Options page shell: behavior toggles and course allowlist editor | element IDs consumed by `options.ts` |
-| `options.css` | Options-page additions on top of `popup.css` (course cards, term chips, error list) | n/a |
+| `options.css` | Options-page additions on top of `ui/` (course groups, term chips) | n/a |
+| `ui/` | Shared look of the popup, options and sign-in pages: colors, Inter, one CSS file per part, `rows.js` (selection, keys, action bar) and `menu.js` (Actions menu). Described in [DESIGN.md](../DESIGN.md) | n/a |
 | `icons/icon128.png` | The only manifest-referenced icon (128 px), also the notification icon | n/a |
 | `src/content.ts` | Content-script entry and page coordinator; installs the production pipeline at load | `createContentScript`, `installContentRuntime`, `PageCaptureStatus`, constants |
 | `src/background.ts` | Service-worker entry and coordinator: validation, alarm, outbox, drain/replay, status relay, notifications | `BackgroundCoordinator`, `DRAIN_ALARM_NAME`, `ExtensionMessage` |

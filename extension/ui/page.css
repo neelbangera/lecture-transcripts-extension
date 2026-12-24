@@ -1,0 +1,14 @@
+/* Full-tab pages: settings and sign-in. */
+@layer ui {
+  .page { max-width: 680px; margin: 0 auto; padding: 48px 24px 80px; }
+  .page.narrow { max-width: 460px; }
+  .page h1 { font-size: var(--text-xl); line-height: 28px; letter-spacing: -0.01em; }
+  .page-header { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; }
+  .page-header img { width: 32px; height: 32px; border-radius: 7px; }
+  .page-section { margin-top: 36px; }
+  .page h2 { font-size: var(--text-l); }
+  .page-section > h2, .page-section > .section-head { margin-bottom: 4px; }
+  .page-section > .muted { max-width: 64ch; }
+  .page-section > .group, .page-section > .button-row { margin-top: 12px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+}

@@ -1,0 +1,68 @@
+/* Colors, type and sizes. --tint comes from the extension icon. */
+@font-face {
+  font-family: "Inter";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/inter-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: light dark;
+
+  --bg: #f7f7f8;
+  --raised: #ffffff;
+  --selected: #e6e6e9;
+  --key: #e9e9ec;
+  --line: #dedee2;
+  --field-line: #8b8b92;
+  --fg: #1c1c1e;
+  --muted: #5e5e64;
+  --primary-bg: #29292c;
+  --primary-fg: #ffffff;
+  --success: #1c7232;
+  --warning: #855200;
+  --danger: #bd2229;
+  --tint: #1e40af;
+  --tint-fg: #ffffff;
+  --shadow: 0 8px 24px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.1);
+
+  --font: "Inter", -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text-s: 12px;
+  --text-m: 13px;
+  --text-l: 15px;
+  --text-xl: 20px;
+
+  --radius-s: 6px;
+  --radius-m: 8px;
+  --radius-l: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1b1d;
+    --raised: #242427;
+    --selected: #333338;
+    --key: #38383d;
+    --line: #333337;
+    --field-line: #74747c;
+    --fg: #f4f4f5;
+    --muted: #a7a7ae;
+    --primary-bg: #ececee;
+    --primary-fg: #1b1b1d;
+    --success: #5cc873;
+    --warning: #f0b23e;
+    --danger: #ff8083;
+    --tint: #8fabff;
+    --tint-fg: #101a38;
+    --shadow: 0 10px 30px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+  }
+}

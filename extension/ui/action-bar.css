@@ -1,0 +1,20 @@
+/* Fixed bar at the bottom of a popup: what is selected, and what you can do to it. */
+@layer ui {
+  .action-bar { flex: none; border-top: 1px solid var(--line); background: var(--raised); }
+  .action-detail { min-height: 54px; padding: 8px 16px 9px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: var(--text-s); line-height: 18px; overflow-wrap: anywhere; }
+  .action-detail strong { display: block; color: var(--fg); font-weight: 500; }
+  .action-detail:empty { display: none; }
+  .action-buttons { display: flex; align-items: center; justify-content: flex-end; gap: 2px; min-height: 44px; padding: 0 8px; }
+  .row-actions { display: contents; }
+  .action {
+    display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 6px 0 8px;
+    border: 0; border-radius: var(--radius-s); background: none; font-size: var(--text-s); font-weight: 500; white-space: nowrap; cursor: pointer;
+  }
+  .action:hover, .action[aria-expanded="true"] { background: var(--selected); }
+  .action:hover kbd, .action[aria-expanded="true"] kbd { background: var(--raised); }
+  .action.destructive { color: var(--danger); }
+  .action:disabled { opacity: 0.5; cursor: default; }
+  .action:focus-visible { outline-offset: -2px; }
+  .action-menu-button { margin-left: 9px; position: relative; }
+  .row-actions:not(:empty) + .action-menu-button::before { content: ""; position: absolute; left: -6px; top: 7px; width: 1px; height: 16px; background: var(--line); }
+}

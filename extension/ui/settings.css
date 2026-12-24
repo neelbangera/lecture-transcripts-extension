@@ -1,0 +1,21 @@
+/* Settings groups: a label on the left, a switch or other control on the right. */
+@layer ui {
+  .group { border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--raised); }
+  .group > * + * { border-top: 1px solid var(--line); }
+  .group > .group-body { padding: 14px 16px; }
+  .setting { display: flex; align-items: center; gap: 24px; min-height: 44px; padding: 11px 16px; }
+  label.setting { cursor: pointer; }
+  .setting-text { flex: 1; min-width: 0; display: grid; gap: 2px; font-weight: 500; }
+  .setting-text .muted { font-weight: 400; max-width: 56ch; }
+  .setting.locked { cursor: default; }
+  .setting.locked .setting-text > :first-child { color: var(--muted); }
+
+  .switch {
+    appearance: none; flex: none; position: relative; width: 34px; height: 20px; margin: 0;
+    border-radius: 10px; background: var(--field-line); cursor: inherit; transition: background-color 0.15s;
+  }
+  .switch::before { content: ""; position: absolute; inset: 2px auto 2px 2px; width: 16px; border-radius: 8px; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .switch:checked { background: var(--tint); }
+  .switch:checked::before { transform: translateX(14px); background: var(--tint-fg); }
+  .switch:disabled { opacity: 0.5; }
+}

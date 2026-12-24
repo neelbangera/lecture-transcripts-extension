@@ -4,110 +4,149 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Lecture Transcripts</title>
+    <link rel="stylesheet" href="ui/tokens.css" />
+    <link rel="stylesheet" href="ui/base.css" />
+    <link rel="stylesheet" href="ui/button.css" />
+    <link rel="stylesheet" href="ui/mark.css" />
+    <link rel="stylesheet" href="ui/notice.css" />
+    <link rel="stylesheet" href="ui/field.css" />
+    <link rel="stylesheet" href="ui/code.css" />
+    <link rel="stylesheet" href="ui/rows.css" />
+    <link rel="stylesheet" href="ui/menu.css" />
+    <link rel="stylesheet" href="ui/action-bar.css" />
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body class="popup-shell">
-    <main class="panel">
-      <header class="header">
+    <div class="popup">
+      <header class="popup-header">
+        <img src="icons/icon128.png" alt="" />
         <div>
           <h1>Lecture Transcripts</h1>
           <p id="connection-summary" class="muted">Checking status…</p>
         </div>
-        <div class="header-actions">
-          <button id="settings-button" class="icon-button" type="button" aria-label="Settings" title="Settings">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-              <path fill="currentColor" d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492zM5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0z"/>
-              <path fill="currentColor" d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52l-.094-.319zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115l.094-.319z"/>
-            </svg>
-          </button>
-          <span id="drain-state" class="pill">idle</span>
-        </div>
+        <span id="drain-state" class="muted hidden">idle</span>
+        <button id="settings-button" class="icon-button" type="button" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M2.5 5h5M12 5h1.5M2.5 11H4M8.500 11h5"/><circle cx="9.700" cy="5" r="1.900"/><circle cx="6.200" cy="11" r="1.900"/></svg>
+        </button>
       </header>
 
-      <section id="destination-setup" class="card hidden" aria-live="polite">
-        <h2 id="destination-setup-heading">GitHub repository</h2>
-        <p id="destination-setup-copy" class="muted">
-          Enter the repository (with at least one commit on <code>main</code>) where transcripts will be saved.
-        </p>
-        <div class="setup-row">
+      <p id="last-outcome" class="notice" aria-live="polite"></p>
+
+      <main class="popup-body">
+        <section id="destination-setup" class="panel hidden" aria-live="polite">
+          <h2 id="destination-setup-heading">GitHub repository</h2>
+          <p id="destination-setup-copy" class="muted">
+            Enter the repository (with at least one commit on <code>main</code>) where transcripts will be saved.
+          </p>
           <input
             id="destination-repo-input"
-            class="text-input"
+            class="input"
             type="text"
             autocomplete="off"
             spellcheck="false"
             aria-label="GitHub repository"
             placeholder="owner/lecture-transcripts"
           />
+          <div class="button-row">
+            <button id="save-destination-button" class="button primary" type="button">Save &amp; Connect GitHub</button>
+            <a
+              id="install-app-link"
+              class="button secondary"
+              href="https://github.com/apps/lecture-transcripts-uploader/installations/new"
+              target="_blank"
+              rel="noopener noreferrer"
+            >Install GitHub App</a>
+          </div>
+        </section>
+
+        <section id="connect-prompt" class="panel hidden">
+          <h2>GitHub is not connected</h2>
+          <button id="connect-prompt-button" class="button primary" type="button">Connect GitHub</button>
+        </section>
+
+        <section id="authorization" class="panel hidden" aria-live="polite">
+          <h2>Connect GitHub</h2>
+          <p id="authorization-copy" class="muted"></p>
+          <div id="authorization-code-row" class="code-row hidden">
+            <code id="authorization-code" class="big-code"></code>
+            <button id="copy-code-button" class="button secondary" type="button">Copy code</button>
+          </div>
+          <p id="authorization-expiry" class="muted numeric hidden" aria-live="off"></p>
+          <p id="authorization-announce" class="visually-hidden" aria-live="polite"></p>
+          <a id="authorization-link" class="button primary hidden" target="_blank" rel="noopener noreferrer">Open GitHub approval page</a>
+        </section>
+
+        <section id="pending-section" class="hidden">
+          <div class="list-head">
+            <h2>Pending captures</h2>
+            <span id="pending-count">0</span>
+          </div>
+          <p id="pending-copy" class="muted list-note">No pending captures.</p>
+        </section>
+
+        <section id="attention-section" class="hidden">
+          <div class="list-head">
+            <h2>Needs you</h2>
+            <span id="attention-count">0</span>
+          </div>
+          <ul id="attention-list" class="rows" aria-label="Uploads that need you"></ul>
+        </section>
+
+        <section id="overflow-section" class="hidden">
+          <div class="list-head">
+            <h2>Reopen to recapture</h2>
+            <span id="overflow-count">0</span>
+            <button id="clear-notices-button" class="text-button" type="button">Clear all</button>
+          </div>
+          <p class="muted list-note">These captures were not durably accepted. Reopen each transcript after capacity is available.</p>
+          <ul id="overflow-list" class="rows" aria-label="Captures to reopen"></ul>
+        </section>
+
+        <section id="queue-section">
+          <div class="list-head">
+            <h2>Upload queue</h2>
+            <span id="queue-count">0</span>
+          </div>
+          <p id="queue-copy" class="muted list-note">No uploads queued.</p>
+          <ul id="job-list" class="rows" aria-label="Upload queue"></ul>
+          <button id="load-more-button" class="text-button load-more hidden" type="button">Load older jobs</button>
+        </section>
+      </main>
+
+      <footer class="action-bar">
+        <div class="action-detail" data-row-detail></div>
+        <div class="action-buttons">
+          <div class="row-actions" data-row-actions></div>
+          <button
+            class="action action-menu-button"
+            type="button"
+            popovertarget="actions-menu"
+            aria-expanded="false"
+            data-menu-shortcut
+          >Actions <kbd aria-hidden="true">⌘K</kbd></button>
         </div>
-        <div class="setup-actions">
-          <button id="save-destination-button" class="button primary" type="button">Save &amp; Connect GitHub</button>
-          <a
-            id="install-app-link"
-            class="button secondary"
-            href="https://github.com/apps/lecture-transcripts-uploader/installations/new"
-            target="_blank"
-            rel="noopener noreferrer"
-          >Install GitHub App</a>
-        </div>
-      </section>
-
-      <section id="authorization" class="card hidden" aria-live="polite">
-        <h2>Connect GitHub</h2>
-        <p id="authorization-copy"></p>
-        <div id="authorization-code-row" class="code-row hidden">
-          <code id="authorization-code" class="code"></code>
-          <button id="copy-code-button" class="button secondary" type="button">Copy code</button>
-        </div>
-        <p id="authorization-expiry" class="muted hidden" aria-live="off"></p>
-        <p id="authorization-announce" class="visually-hidden" aria-live="polite"></p>
-        <a id="authorization-link" class="button primary hidden" target="_blank" rel="noopener noreferrer">Open GitHub approval page</a>
-      </section>
-
-      <section class="actions" aria-label="Connection actions">
-        <button id="connect-button" class="button primary" type="button">Connect GitHub</button>
-        <button id="reset-button" class="button secondary" type="button">Reset connection</button>
-        <button id="reset-destination-button" class="button secondary" type="button">Change repository</button>
-        <button id="refresh-button" class="button secondary" type="button">Refresh</button>
-      </section>
-
-      <p id="last-outcome" class="notice" aria-live="polite"></p>
-
-      <section id="pending-section" class="card hidden">
-        <div class="section-heading">
-          <h2>Pending captures</h2>
-          <span id="pending-count" class="count">0</span>
-        </div>
-        <p id="pending-copy" class="muted">No pending captures.</p>
-      </section>
-
-      <section id="overflow-section" class="card hidden">
-        <div class="section-heading">
-          <h2>Reopen to recapture</h2>
-          <span id="overflow-count" class="count">0</span>
-        </div>
-        <p class="muted">These captures were not durably accepted. Reopen each transcript after capacity is available.</p>
-        <ul id="overflow-list" class="job-list"></ul>
-        <button id="clear-notices-button" class="button danger" type="button">Clear all</button>
-      </section>
-
-      <section class="card">
-        <div class="section-heading">
-          <h2>Upload queue</h2>
-          <span id="queue-count" class="count">0</span>
-        </div>
-        <p id="queue-copy" class="muted">No uploads queued.</p>
-        <ul id="job-list" class="job-list"></ul>
-        <button id="clear-uploaded-button" class="button danger hidden" type="button">Clear uploaded</button>
-        <button id="clear-conflicts-button" class="button danger hidden" type="button">Clear conflicts</button>
-        <button id="load-more-button" class="button secondary hidden" type="button">Load older jobs</button>
-      </section>
-
-      <footer class="footer">
-        <span id="versions" class="muted">Extension —</span>
-        <span id="destination-badge" class="muted hidden"></span>
       </footer>
-    </main>
+
+      <div id="actions-menu" class="menu" popover aria-label="Actions">
+        <div class="menu-group" data-row-menu></div>
+        <div class="menu-group">
+          <button id="refresh-button" class="menu-item" type="button">Refresh</button>
+          <button id="clear-uploaded-button" class="menu-item hidden" type="button">Clear uploaded</button>
+          <button id="clear-conflicts-button" class="menu-item hidden" type="button">Clear conflicts</button>
+        </div>
+        <div class="menu-group">
+          <button id="connect-button" class="menu-item" type="button">Connect GitHub</button>
+          <button id="reset-destination-button" class="menu-item" type="button">Change repository</button>
+          <button id="reset-button" class="menu-item destructive" type="button">Reset connection</button>
+        </div>
+        <div class="menu-group">
+          <p id="destination-badge" class="menu-note hidden"></p>
+          <p id="versions" class="menu-note">Extension —</p>
+        </div>
+      </div>
+    </div>
     <script type="module" src="popup.js"></script>
+    <script defer src="ui/menu.js"></script>
+    <script defer src="ui/rows.js"></script>
   </body>
 </html>

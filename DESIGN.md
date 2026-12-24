@@ -1,305 +1,402 @@
 ---
 name: Lecture Transcripts
-description: Instrument-panel UI for a zero-loss Leccap transcript capture pipeline — flat, dense, utilitarian.
+description: The popup, settings page and sign-in page of the Lecture Transcripts extension.
 colors:
-  signal-blue: "#1f6feb"
-  signal-blue-dark: "#2270e6"
-  on-signal: "#ffffff"
-  cool-chassis: "#f5f7fa"
-  cool-chassis-dark: "#12161d"
-  ink-readout: "#172033"
-  ink-readout-dark: "#e6eaf2"
-  slate-mute: "#687286"
-  slate-mute-dark: "#9aa7bb"
-  panel-white: "#ffffff"
-  panel-white-dark: "#1a2029"
-  hairline: "#dfe4ec"
-  hairline-dark: "#2a3340"
-  chip-fill: "#e6eaf0"
-  chip-fill-dark: "#232b36"
-  chip-ink: "#4f5d72"
-  chip-ink-dark: "#b6c2d4"
-  quiet-fill: "#e9edf3"
-  quiet-fill-dark: "#242c37"
-  quiet-ink: "#26344c"
-  quiet-ink-dark: "#d5dce8"
-  inset-wash: "#f7f9fc"
-  inset-wash-dark: "#1f2731"
-  caution-amber: "#6b4b00"
-  caution-amber-dark: "#e3b341"
-  verified-green: "#186b31"
-  verified-green-dark: "#3fb950"
-  redline: "#c2261f"
-  redline-dark: "#ff7b72"
-  redline-wash: "rgba(194, 38, 31, 0.08)"
-  redline-wash-dark: "rgba(248, 81, 73, 0.15)"
-  success-wash: "rgba(26, 127, 55, 0.08)"
-  success-wash-dark: "rgba(63, 185, 80, 0.15)"
-  warn-wash: "rgba(107, 75, 0, 0.08)"
-  warn-wash-dark: "rgba(227, 179, 65, 0.15)"
+  bg: "#f7f7f8"
+  raised: "#ffffff"
+  selected: "#e6e6e9"
+  key: "#e9e9ec"
+  line: "#dedee2"
+  field-line: "#8b8b92"
+  fg: "#1c1c1e"
+  muted: "#5e5e64"
+  primary-bg: "#29292c"
+  primary-fg: "#ffffff"
+  success: "#1c7232"
+  warning: "#855200"
+  danger: "#bd2229"
+  tint: "#1e40af"
+  tint-fg: "#ffffff"
+  bg-dark: "#1b1b1d"
+  raised-dark: "#242427"
+  selected-dark: "#333338"
+  key-dark: "#38383d"
+  line-dark: "#333337"
+  field-line-dark: "#74747c"
+  fg-dark: "#f4f4f5"
+  muted-dark: "#a7a7ae"
+  primary-bg-dark: "#ececee"
+  primary-fg-dark: "#1b1b1d"
+  success-dark: "#5cc873"
+  warning-dark: "#f0b23e"
+  danger-dark: "#ff8083"
+  tint-dark: "#8fabff"
+  tint-fg-dark: "#101a38"
 typography:
-  headline:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"
-    fontSize: "18px"
-    fontWeight: 700
-    lineHeight: 1.25
-  headline-page:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"
-    fontSize: "22px"
-    fontWeight: 700
-    lineHeight: 1.25
-  title:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"
-    fontSize: "14px"
-    fontWeight: 700
-    lineHeight: 1.3
-  title-options:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"
+  text-xl:
+    fontFamily: "Inter, -apple-system, Segoe UI, sans-serif"
+    fontSize: "20px"
+    fontWeight: 600
+    lineHeight: "28px"
+    letterSpacing: "-0.01em"
+  text-l:
+    fontFamily: "Inter, -apple-system, Segoe UI, sans-serif"
     fontSize: "15px"
-    fontWeight: 700
-    lineHeight: 1.3
-  body:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"
-    fontSize: "12px"
-    fontWeight: 400
-  body-lg:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"
+    fontWeight: 600
+    lineHeight: "20px"
+  text-m:
+    fontFamily: "Inter, -apple-system, Segoe UI, sans-serif"
     fontSize: "13px"
     fontWeight: 400
-  label:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"
-    fontSize: "11px"
-    fontWeight: 600
-  meta:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"
-    fontSize: "11px"
+    lineHeight: "20px"
+  text-s:
+    fontFamily: "Inter, -apple-system, Segoe UI, sans-serif"
+    fontSize: "12px"
     fontWeight: 400
-  code-display:
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-    fontSize: "16px"
-    fontWeight: 700
-    letterSpacing: "0.08em"
-  code-display-lg:
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-    fontSize: "28px"
-    fontWeight: 700
-    letterSpacing: "0.16em"
-  code-inline:
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-    fontSize: "11px"
-    fontWeight: 400
-  code-id:
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    lineHeight: "18px"
+  keycap:
+    fontFamily: "Inter, -apple-system, Segoe UI, sans-serif"
     fontSize: "11px"
     fontWeight: 500
+    lineHeight: "20px"
+  code-inline:
+    fontFamily: "ui-monospace, SF Mono, Menlo, Consolas, monospace"
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: "18px"
+  code-big:
+    fontFamily: "ui-monospace, SF Mono, Menlo, Consolas, monospace"
+    fontSize: "20px"
+    fontWeight: 600
+    lineHeight: "28px"
+    letterSpacing: "0.1em"
+  code-big-large:
+    fontFamily: "ui-monospace, SF Mono, Menlo, Consolas, monospace"
+    fontSize: "32px"
+    fontWeight: 600
+    lineHeight: "40px"
+    letterSpacing: "0.12em"
 rounded:
-  xs: "4px"
-  sm: "6px"
-  md: "8px"
-  pill: "999px"
+  radius-s: "6px"
+  radius-m: "8px"
+  radius-l: "10px"
 spacing:
-  xs: "4px"
-  sm: "6px"
-  md: "8px"
-  lg: "10px"
-  xl: "12px"
-  xxl: "16px"
+  "6": "6px"
+  "8": "8px"
+  "10": "10px"
+  "12": "12px"
+  "16": "16px"
+  "24": "24px"
 components:
   button-primary:
-    backgroundColor: "{colors.signal-blue}"
-    textColor: "{colors.on-signal}"
-    typography: "{typography.body}"
-    rounded: "{rounded.sm}"
-    padding: "7px 10px"
+    backgroundColor: "{colors.primary-bg}"
+    textColor: "{colors.primary-fg}"
+    rounded: "{rounded.radius-s}"
+    padding: "5px 12px"
+    height: "32px"
   button-secondary:
-    backgroundColor: "{colors.quiet-fill}"
-    textColor: "{colors.quiet-ink}"
-    typography: "{typography.body}"
-    rounded: "{rounded.sm}"
-    padding: "7px 10px"
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.fg}"
+    rounded: "{rounded.radius-s}"
+    padding: "5px 12px"
+    height: "32px"
+  button-secondary-hover:
+    backgroundColor: "{colors.selected}"
   button-danger:
     backgroundColor: "transparent"
-    textColor: "{colors.redline}"
-    typography: "{typography.body}"
-    rounded: "{rounded.sm}"
-    padding: "7px 10px"
+    textColor: "{colors.danger}"
+    rounded: "{rounded.radius-s}"
+    padding: "5px 12px"
+    height: "32px"
   icon-button:
-    backgroundColor: "{colors.quiet-fill}"
-    textColor: "{colors.quiet-ink}"
-    rounded: "{rounded.sm}"
-    size: "28px"
-  card:
-    backgroundColor: "{colors.panel-white}"
-    rounded: "{rounded.md}"
-    padding: "12px"
-  job-row:
-    backgroundColor: "{colors.inset-wash}"
-    textColor: "{colors.ink-readout}"
-    typography: "{typography.body}"
-    rounded: "{rounded.sm}"
-    padding: "8px"
-  chip:
-    backgroundColor: "{colors.chip-fill}"
-    textColor: "{colors.chip-ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.pill}"
-    padding: "4px 8px"
+    textColor: "{colors.muted}"
+    rounded: "{rounded.radius-s}"
+    size: "32px"
+  keycap:
+    backgroundColor: "{colors.key}"
+    textColor: "{colors.muted}"
+    typography: "{typography.keycap}"
+    rounded: "5px"
+    padding: "0 5px"
+    height: "20px"
   input:
-    backgroundColor: "{colors.inset-wash}"
-    textColor: "{colors.ink-readout}"
-    typography: "{typography.body-lg}"
-    rounded: "{rounded.sm}"
-    padding: "7px 8px"
-  code-display:
-    backgroundColor: "{colors.inset-wash}"
-    textColor: "{colors.ink-readout}"
-    typography: "{typography.code-display}"
-    rounded: "{rounded.sm}"
-    padding: "8px 10px"
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.fg}"
+    rounded: "{rounded.radius-s}"
+    padding: "5px 10px"
+    height: "32px"
+  popup:
+    backgroundColor: "{colors.bg}"
+    textColor: "{colors.fg}"
+    width: "390px"
+    height: "540px"
+  row:
+    textColor: "{colors.fg}"
+    rounded: "{rounded.radius-m}"
+    padding: "0 8px"
+    height: "40px"
+  row-selected:
+    backgroundColor: "{colors.selected}"
+  action:
+    textColor: "{colors.fg}"
+    rounded: "{rounded.radius-s}"
+    padding: "0 6px 0 8px"
+    height: "30px"
+  action-destructive:
+    textColor: "{colors.danger}"
+  menu:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.fg}"
+    rounded: "{rounded.radius-l}"
+    padding: "6px"
+    width: "250px"
+  menu-item:
+    rounded: "{rounded.radius-s}"
+    padding: "5px 10px"
+    height: "32px"
+  group:
+    backgroundColor: "{colors.raised}"
+    rounded: "{rounded.radius-l}"
+  setting:
+    padding: "11px 16px"
+    height: "44px"
+  switch:
+    backgroundColor: "{colors.field-line}"
+    rounded: "10px"
+    width: "34px"
+    height: "20px"
+  switch-on:
+    backgroundColor: "{colors.tint}"
+  big-code:
+    backgroundColor: "{colors.key}"
+    textColor: "{colors.fg}"
+    typography: "{typography.code-big}"
+    rounded: "{rounded.radius-m}"
+    padding: "10px 12px"
 ---
 
 # Design System: Lecture Transcripts
 
 ## Overview
 
-**Creative North Star: "The Flight Recorder"**
+The popup follows Raycast's layout: a short list, one selected row, and a fixed action bar at the bottom. The bar shows the selected row's details and what you can do to it. A popup is one list, not a stack of cards that each have their own buttons.
 
-The extension chrome is the instrument panel of a capture pipeline that must never lose a recording. Every surface reports state the way a cockpit readout does: counts, connection status, queue depth, last outcome. Nothing on screen exists to please; everything exists to tell the operator what the pipeline has done and what it still owes. The result is utilitarian calm — dense, quiet, and impossible to misread in the two seconds a student spends checking whether the lecture actually uploaded.
+Most of the interface is grey. Color is used for status, focus, links, text selection and switches that are on. The one accent color comes from the extension's icon. All pages follow the system's light or dark setting.
 
-This is a GitHub-adjacent operational aesthetic: system typography, hairline-bordered panels, one action blue, and status colors that mean exactly what they mean in a runbook. The popup is a fixed 390px canvas stacked with full-width sections; the options page widens to a calm 760px column without changing its vocabulary. Both ship as paired light/dark token sets so the panel reads correctly at 2am the night before an exam.
+Search was left out on purpose. The owner asked for a Raycast-style popup but was not sure search was needed. Do not add a search field just because Raycast has one.
+
+The parts are plain CSS and two small scripts in `extension/ui/`. `popup.css` and `options.css` hold the few styles that only one page needs. The build copies `extension/ui/` into `dist/extension/` unchanged.
 
 **Key Characteristics:**
-- Flat instrument panel: hairline borders and tonal steps only — never shadows
-- Dense system-typography scale (11–18px) tuned for a fixed 390px popup
-- One action accent (Signal Blue), reserved for primary actions, links, and focus rings
-- Status as color-coded readouts — amber, green, red — always paired with plain words
-- Every surface color ships as a light/dark pair selected by `prefers-color-scheme`
+- One selected row, and one action bar that changes with it.
+- Every main action has a key, and the key is shown next to it.
+- Grey surfaces, thin lines, and one accent color.
+- Four text sizes in Inter.
+- Every status is written as a word.
 
 ## Colors
 
-A cool, low-chroma operational palette with exactly one accent; the values share lineage with GitHub Primer, which keeps the uploader's GitHub-facing work feeling of one piece.
+The palette is neutral grey with three status colors and one accent. The CSS variable names are the token names with `--` in front. Entries ending in `-dark` in the frontmatter are the dark values of the same variable. There is no variable called `--bg-dark`; `extension/ui/tokens.css` changes `--bg` itself with `prefers-color-scheme`.
+
+| Variable | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `--bg` | `#f7f7f8` | `#1b1b1d` | Page and popup background |
+| `--raised` | `#ffffff` | `#242427` | Action bar, menu, settings groups, fields |
+| `--selected` | `#e6e6e9` | `#333338` | Selected row, and hover on buttons and menu items |
+| `--key` | `#e9e9ec` | `#38383d` | Keycaps and code |
+| `--line` | `#dedee2` | `#333337` | Borders and dividers |
+| `--field-line` | `#8b8b92` | `#74747c` | Field borders, and switches that are off |
+| `--fg` | `#1c1c1e` | `#f4f4f5` | Main text |
+| `--muted` | `#5e5e64` | `#a7a7ae` | Secondary text and icons |
+| `--primary-bg` | `#29292c` | `#ececee` | Primary button background |
+| `--primary-fg` | `#ffffff` | `#1b1b1d` | Primary button text |
+| `--success` | `#1c7232` | `#5cc873` | Finished |
+| `--warning` | `#855200` | `#f0b23e` | Waiting, or needs care |
+| `--danger` | `#bd2229` | `#ff8083` | Failed, or an action that loses something |
+| `--tint` | `#1e40af` | `#8fabff` | Accent, from the icon |
+| `--tint-fg` | `#ffffff` | `#101a38` | Text or a knob on top of the accent |
 
 ### Primary
-- **Signal Blue** (#1f6feb, dark #2270e6): The only action accent. Primary buttons, the GitHub authorization link, focus rings, and native-control accent color. Never a chrome fill.
-- **On-Signal** (#ffffff): Text and icons on Signal Blue fills.
+- **Accent** (`--tint`): links, focus outlines, selected text, the text cursor, and switches that are on. It is not the primary button color. Primary buttons are dark grey in light mode and near white in dark mode.
+
+The dark accent is a lighter version of the icon's blue so links and outlines stay readable.
 
 ### Neutral
-- **Cool Chassis** (#f5f7fa, dark #12161d): The page/popup background — the chassis everything is mounted on.
-- **Ink Readout** (#172033, dark #e6eaf2): Primary text. Headings, job titles, field values.
-- **Slate Mute** (#687286, dark #9aa7bb): Secondary text — subtitles, metadata, field labels, footer versions.
-- **Panel White** (#ffffff, dark #1a2029): Card and settings-section surfaces sitting on the chassis.
-- **Hairline** (#dfe4ec, dark #2a3340): 1px borders on cards, fields, and the error list. The system's only structural line.
-- **Chip Fill** (#e6eaf0, dark #232b36) / **Chip Ink** (#4f5d72, dark #b6c2d4): Status pills, counts, term chips, inline code backgrounds.
-- **Quiet Fill** (#e9edf3, dark #242c37) / **Quiet Ink** (#26344c, dark #d5dce8): Secondary and icon buttons — available but not shouting.
-- **Inset Wash** (#f7f9fc, dark #1f2731): Recessed readouts — job rows, form fields, code chips. One step deeper than the card it sits in.
-
-### Status
-- **Caution Amber** (#6b4b00, dark #e3b341): Attention notices — pending handoffs, expiring authorization, warnings.
-- **Verified Green** (#186b31, dark #3fb950): Success notices only; the color of a durably accepted capture. Always paired with weight 600.
-- **Redline** (#c2261f, dark #ff7b72) / **Redline Wash** (rgba(194,38,31,0.08), dark rgba(248,81,73,0.15)): Errors, invalid fields, destructive controls, and their tinted backgrounds.
+- **Page and panel** (`--bg`, `--raised`): the panel color marks the parts that sit on the page, such as the action bar and settings groups.
+- **Lines** (`--line`, `--field-line`): use the light line between parts. Use the stronger line around anything you can type in, so the field is easy to see.
 
 ### Named Rules
-**The One Accent Rule.** Signal Blue is reserved for primary actions, links, and focus rings. Its rarity is what makes the next action findable; it is never chrome, never decoration, never a status.
+**The Accent Rule.** The icon's blue is the only accent. Everything else is grey or a status color.
 
-**The Scheme-Pair Rule.** Every surface color ships as a light/dark pair selected by `prefers-color-scheme`. Never build a screen from the light values alone — the 2am case is a first-class scene.
+**The Status Color Rule.** Success, warning and danger colors only repeat what a word already says. Color is never the only sign of a state.
 
-**The Words-First Rule.** Status colors only ever accompany plain words. Green means nothing without "uploaded"; red means nothing without the failure it reports.
+**The Contrast Rule.** Text colors, including a new `--tint`, need at least 4.5:1 contrast on `--bg`, `--raised` and `--selected`. `extension-tests/design-rules.test.ts` checks the main pairs in both modes.
 
 ## Typography
 
-**Display Font:** none — this system has no display voice.
-**Body Font:** -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif
-**Label/Mono Font:** ui-monospace, SFMono-Regular, Menlo, Consolas, monospace
+**Main font:** Inter, shipped in `extension/ui/fonts/` (then `-apple-system`, `Segoe UI`, `sans-serif`)
+**Code font:** the system's monospace font (`ui-monospace`, then SF Mono, Menlo, Consolas)
 
-**Character:** System-font utilitarianism. No webfonts, no personality beyond legibility at small sizes in a small panel; the mono stack appears only where text is machine evidence.
+There are four text sizes. Weight does the rest: 400 for normal text, 500 for labels and names, 600 for headings. Use `.numeric` (`tabular-nums`) only for counts and countdowns. Never set it on normal text, because it also widens hyphens.
 
 ### Hierarchy
-- **Headline** (700, 18px / 1.25): Popup page title. The options page steps up to 22px for its single h1.
-- **Title** (700, 14px / 1.3): Section headings inside cards ("Pending handoffs", "Upload queue"). Options page uses 15px for the same role.
-- **Body** (400, 12px): Default copy — notices, job rows, buttons, header summary. The popup's working size.
-- **Body Large** (400, 13px): Options-page form copy and input values; the slightly larger reading size of the long-lived page.
-- **Label** (600, 11px): Pills and counts. Tabular, compact, scannable. Course legends sit one step up at 12px/600 in Slate Mute.
-- **Meta** (400, 11px): Job metadata, footer versions — the quietest legible tier.
-- **Code Display** (700, 16px, letter-spacing 0.08em, mono): Device-flow authorization codes in the popup, shown large and tracked so they can be read off one screen and typed into another.
-- **Code Display Large** (700, 28px, letter-spacing 0.16em, mono): The authorization page's full-width code chip — bigger than any headline in the system, because it must be transcribed by hand.
-- **Code Inline** (400, 11px, mono): Inline code in options copy (`YYYY-fall`, `012`) on Chip Fill at 4px radius.
-- **Code ID** (500, 11px, mono): Extension ID chips — Slate Mute on Inset Wash, truncated with ellipsis past 150px.
+- **Page title** (`--text-xl`, 600, 20px, line height 28px, letter spacing -0.01em): the title of a settings or sign-in page.
+- **Popup title** (`--text-l`, 600, 15px, line height 20px): "Lecture Transcripts" in the popup header. Section headings on settings and sign-in pages use the same size.
+- **Body** (`--text-m`, 400, 13px, line height 20px): normal text, buttons and fields. Row names and field labels use weight 500. Headings inside a popup or a group use weight 600.
+- **Small** (`--text-s`, 400, 12px, line height 18px): secondary text, list headings, row states, notices, and the action bar. List headings and actions use weight 500.
+
+Keycaps are 11px. Codes to copy are 20px, or 32px on a sign-in page. These belong to those two parts only. They are not extra text sizes.
+
+Section descriptions are at most 64 characters wide (`64ch`). Descriptions inside a settings row are at most `56ch`.
 
 ### Named Rules
-**The Mono-Is-Evidence Rule.** Monospace marks machine facts — authorization codes, IDs, raw labels. Prose is never mono, and mono is never used for emphasis.
+**The Four Sizes Rule.** Use `--text-s`, `--text-m`, `--text-l` or `--text-xl`. If something needs to stand out, change its weight or color first.
+
+**The Code Font Rule.** Use the code font only for text marked up as code: codes to copy, file names, branch names and ids inside a sentence. Paths in a list row stay in Inter.
 
 ## Layout
 
-A fixed instrument popup and one wide settings column; there is no responsive breakpoint behavior to design, because the surfaces are fixed by the platform. The popup body is exactly 390px wide with a 440px minimum height and 16px panel padding (the width is scoped to the `.popup-shell` body class so the shared sheet cannot cap the other pages); sections stack full-width. The options page is a fluid-width document with a 760px centered column (padding 24px 20px 40px); the auth page is a 460px centered column whose code chip goes full-width at the large code size, with its copy button stacked full-width beneath.
+**Popup.** The frame is 390px wide and 540px tall. It never changes size, so it does not jump while data loads. The header and action bar stay in place, and only the middle scrolls.
 
-The spacing rhythm runs 4 / 6 / 8 / 10 / 12 / 14 / 16px, with 20 / 24 / 28px reserved for page-level breathing room on the options page. 8px is the default gap between controls; cards stack at 12px margins; inner card padding is 12px (settings sections 14px). Form fields use a reflowing grid (`auto-fit, minmax(200px, 1fr)`) that collapses to one column on narrow documents — the only adaptive layout in the system.
+- Header: the icon at 24px, the name, a one-line connection status, and a settings button. Padding is 12px, with 16px on the left.
+- Body: groups of rows. Each group has a small heading and a count. Put the group that needs the person first.
+- Action bar: the selected row's details on top, buttons below. The button strip is at least 44px tall.
+
+Text starts 16px from the edge. Rows have 8px of space outside and 8px inside, so their text lines up with the headings while the selected fill extends past it.
+
+**Full pages.** Settings and sign-in pages are one centered column. Settings pages are at most 680px wide and sign-in pages 460px. Padding is 48px on top, 24px at the sides and 80px at the bottom. Sections are 36px apart.
+
+**Spacing.** There are no spacing variables. The most common gaps are 6, 8, 10, 12 and 16px, plus 24px between a setting's text and its switch.
+
+**Page order.** Link `tokens.css` and `base.css` first, then the parts the page uses, then `popup.css` or `options.css`. Component rules are inside `@layer ui`. Normal CSS outside a layer wins over them, so a page stylesheet can change a part without stronger selectors or `!important`. The few `!important` rules, for hidden elements and reduced motion, still win.
 
 ## Elevation & Depth
 
-This system is flat by doctrine. There is not a single `box-shadow` in the codebase, and depth is conveyed entirely by 1px Hairline borders and a three-step tonal ladder: Cool Chassis (page) → Panel White (card) → Inset Wash (recessed rows, fields, code chips). A recessed element is always one tonal step *deeper* than its container, never raised above it.
+Surfaces are flat. The background color and a 1px line separate one part from another. Only the Actions menu has a shadow, because it opens on top of the list.
+
+The one exception is the switch knob, which has a 1px shadow so it reads as a knob.
+
+### Shadow Vocabulary
+- **Menu, light** (`box-shadow: 0 8px 24px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.1)`): the Actions menu in light mode.
+- **Menu, dark** (`box-shadow: 0 10px 30px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4)`): the Actions menu in dark mode.
 
 ### Named Rules
-**The Flat-by-Structure Rule.** Surfaces are separated by borders and tonal steps. No box-shadows, glows, gradients, or backdrop filters — a shadow in this system is a bug, not a style.
+**The One Shadow Rule.** Use `--shadow` for something that opens over other content. Rows, groups, fields, buttons and the action bar have none.
 
 ## Shapes
 
-Gently rounded, engineered, unfussy. Default controls sit at 6px radius (buttons, icon buttons, inputs, selects, job rows, code chips); containers open to 8px (cards, settings sections, error lists); tiny inline code tightens to 4px; pills, counts, and term chips go fully round (999px). Borders are 1px solid Hairline wherever a boundary is needed. Buttons are borderless except the danger variant, which draws a 1px Redline outline over a transparent fill. No decorative geometry, no clipping, no illustration.
+Corners come in three sizes. Small controls use the small one, and larger boxes use larger ones.
+
+- **Small** (`--radius-s`, 6px): buttons, fields and menu items.
+- **Medium** (`--radius-m`, 8px): list rows, code boxes and error lists.
+- **Large** (`--radius-l`, 10px): settings groups and the menu.
+
+Borders are 1px. Icons in the interface are simple line drawings on a 16px grid, with 1.4px lines, rounded ends and the current text color.
 
 ## Components
 
-Compact utilitarian controls: precise hit targets, immediate state changes, factual feedback.
+### Rows
+A row is one line: status mark, name, secondary text, then the state in words on the right. It is at least 40px tall with an 8px radius. Long text is cut with an ellipsis. The full details go in the action bar.
+
+- **Selected:** filled with `--selected`. Exactly one row is selected across all lists in the popup. The first row is selected when the popup opens.
+- **Hover:** a 45% mix of the selected color.
+- **Focus:** a 2px accent outline, drawn inside the row.
+- **States:** a failed state uses the danger color, and a waiting state uses the warning color, both at weight 500. Other states are muted.
+
+Each row keeps its own details and buttons in the HTML. Put details in an element marked `data-detail` and buttons in `.row-more`. `rows.js` hides them in the row and shows them in the action bar. Give each row a `data-row-id` so its selection survives when the list is redrawn. Without the script, details and buttons show under the row and still work.
+
+### Action Bar
+The bar is always at the bottom of the popup and uses the panel color. The top part shows the selected row's details: a bold first line, then muted text. The bottom part shows at most two buttons from the row, then the Actions button.
+
+- The first button that is not destructive goes first, with the Enter key.
+- The first destructive button goes second, in the danger color, with the Delete key.
+- Any other buttons from the row go at the top of the Actions menu.
+
+The bar's buttons are copies. Clicking one clicks the original button in the row, so the click code in `popup.ts` keeps working. Mark a button that loses something with `.danger`, or the script will treat it as a normal action.
+
+### Actions Menu
+The menu opens above the action bar at the right. It is 250px wide, at most 400px tall, and uses the panel color, a 1px line, a 10px radius and the menu shadow. Items are at least 32px tall and grouped with thin lines. Empty groups are hidden.
+
+Put actions for the whole extension here, such as Refresh or Reset connection. Destructive items use the danger color. Small muted text, such as the version, can go at the end. Hover fills an item with the selected color. Keyboard focus adds a 2px accent outline inside it.
+
+### Keyboard
+| Key | What it does |
+| --- | --- |
+| Up, Down | Moves the selection. It stops at the first and last row |
+| Home, End | Selects the first or last row |
+| Enter | Runs the first action that is not destructive |
+| Backspace or Delete | Runs the destructive action |
+| Cmd+K, or Ctrl+K | Opens or closes the Actions menu |
+| Up, Down in the menu | Moves between items and wraps around |
+| Escape | Closes the menu |
+
+Row keys do nothing while the person is typing in a field or using another button or link. Holding a key down does not repeat an action. If focus is on a button in the action bar, Enter presses that button, and the arrows still move the selection.
+
+`rows.js` does not ask before it runs a destructive action. If an action cannot be undone, `popup.ts` must ask first, as it does before it discards a row.
+
+### Keycaps
+A keycap shows the key for the action beside it. It is 20px tall, at least 20px wide, with a 5px radius, `--key` fill and muted 11px text. On a Mac it shows the symbols for Return, Delete and Cmd+K. Elsewhere it shows Enter, Del and Ctrl K. Hide keycaps from screen readers when the button already has a text label.
+
+### Status Marks
+There are four marks. Each is 16px and has its own shape, so they can be told apart without color. Always put a word beside a mark, and hide the mark from screen readers.
+
+| Mark | Shape | Color | Example words |
+| --- | --- | --- | --- |
+| Success | Filled circle with a check | `--success` | Saved, Uploaded |
+| Waiting | Outlined circle, half filled | `--warning` | Waiting, Temporary error |
+| Error | Filled circle with an exclamation mark | `--danger` | Failed, Conflict |
+| Info | Empty circle | `--muted` | Sending, Uploading |
 
 ### Buttons
-- **Shape:** Gently rounded (6px radius); borderless except danger.
-- **Primary:** Signal Blue fill, On-Signal text, 12px type, padding 7px 10px.
-- **Hover / Focus:** No transition — states snap. Fill buttons have no hover change; icon buttons brighten their Quiet Fill (`filter: brightness(0.95)`), and the danger variant tints Redline Wash. Focus-visible draws a 2px Signal Blue outline at 1px offset on every control (2px offset on the settings toggles).
-- **Secondary:** Quiet Fill / Quiet Ink for available-but-not-primary actions (Refresh, Reset, Reload).
-- **Danger:** Transparent fill, 1px Redline border, Redline text; hover fills with Redline Wash. Used for remove/discard and validation failures.
-- **Disabled:** 55% opacity, `not-allowed` cursor. Same shape, no other change.
-- **Icon Button:** 28×28px square at 6px radius, Quiet Fill, 16px inline SVG icon in Quiet Ink (e.g. the settings gear in the popup header).
+Buttons are at least 32px tall with a 6px radius and 5px by 12px padding. Small buttons are 28px tall. Text is 13px at weight 500.
 
-### Chips
-- **Style:** Fully round (999px), Chip Fill on Chip Ink. Status pills and counts run 11px label type at 4px 8px padding; term chips run 12px at 3px 6px 3px 10px to seat their inline remove control.
-- **State:** Removable term chips (options page) carry a remove glyph that turns Redline on hover.
+- **Primary:** dark in light mode, light in dark mode. Use one per view.
+- **Secondary:** panel color with a 1px line. Hover uses the selected color.
+- **Danger:** danger-colored text and border with no fill. Hover adds a 10% danger fill.
+- **Icon button:** a 32px square with a muted icon. It needs an `aria-label`.
+- **Text button:** small muted text. It is underlined on hover. Use it for minor actions such as Clear all.
+- **States:** focus is a 2px accent outline with a 2px gap. Pressing moves the button down 1px. Disabled is 50% opacity. The background changes over 0.12s.
 
-### Cards / Containers
-- **Corner Style:** 8px radius.
-- **Background:** Panel White on the Cool Chassis.
-- **Shadow Strategy:** None — see Elevation & Depth. Separation is the 1px Hairline border plus the tonal step.
-- **Border:** 1px solid Hairline.
-- **Internal Padding:** 12px (popup cards); settings sections 14px. Section headings inside cards get 0 top margin.
+### Settings Groups and Switches
+A group is one bordered box on the panel color with a 10px radius. Its rows are split by thin lines. Each row is at least 44px tall, with the label and a short description on the left and the switch on the right. The whole row is the click target.
 
-### Inputs / Fields
-- **Style:** Inset Wash fill, 1px Hairline border, 6px radius, padding 7px 8px, 13px text in Ink Readout. Labels sit above at 12px Slate Mute in a 4px-gap grid.
-- **Focus:** 2px Signal Blue outline at 1px offset. Toggles are native checkboxes with `accent-color` set to Signal Blue.
-- **Error:** `aria-invalid` switches the border and outline to Redline; the error list below tints its background with Redline Wash inside a 1px Redline border (8px radius).
+A switch is 34px by 20px. Off is grey and on uses the accent. The knob slides 14px in 0.18s. A locked row has a muted label, a disabled switch, and text that says why it cannot change.
 
-### Navigation
-- **Style:** No nav hierarchy. A header row (title, muted status line, icon button, status pill) and a footer row (version line, truncated extension ID with copy action), both flex rows at 10px gap. Hidden sections use a hard `display: none` — state is content, not chrome.
+### Fields
+The label goes above the field at weight 500. Help or an error goes below in small text. Fields are at least 32px tall, with the panel color, a 1px `--field-line` border and a 6px radius.
 
-### Status Notices (signature)
-One-line outcome readouts, 12px text, minimum 16px tall so the layout never jumps: `notice-info` in Slate Mute, `notice-warn` in Caution Amber, `notice-success` in Verified Green at weight 600, `notice-error` in Redline. The unclassed resting tone of a `.notice` is Slate Mute (the info level); amber, green, and red only appear with their explicit modifier class. They live in `aria-live` regions — the color reports the outcome, the words state it. Device-flow countdowns are the exception: the per-second tick is `aria-live="off"` and only the three milestones (ready, under a minute, expired) go to a visually-hidden polite announcer.
+- **Focus:** the border and outline use the accent.
+- **Error:** the border and outline use the danger color, set with `aria-invalid="true"`. The message says how to fix it. Link it with `aria-describedby`.
+- **Disabled:** 50% opacity.
+- **Select:** the same box, with a small muted arrow on the right.
 
-### Job Rows (signature)
-Recessed Inset Wash rows (6px radius, 8px padding) in a tight grid list: the lecture title at 12px/600 on the left — the capture's topic ("Intro, Smith") or the resolved identity ("Lecture 6") when the Leccap title was still a lag form, never the `lectureKey` — a compact status chip on the right (11px/600, fully round, tinted wash background in the semantic color), metadata at 11px Slate Mute below (human date, target path, an 8-character hash), and smaller nested action buttons (11px, padding 5px 8px). Each row is one capture in the pipeline — the visual atom of the flight recorder. Status chips pair the semantic color with the status words so the queue is scannable at a glance. A chip never shrinks its title into a vertical column: the title keeps at least 12ch and a chip that cannot share the line wraps beneath it.
+### Notices
+A notice is one line of small text that says what happened and what to do next. It is muted by default. Success, warning and error notices use their status color at weight 500. An empty notice takes no space. Put it in an `aria-live` element so screen readers read it.
 
-### Code Chips (signature)
-Mono readouts on Inset Wash at 6px radius: device-flow codes at 16px/700 with 0.08em tracking in the popup (larger than any headline there — they must be transcribed), escalating to 28px/700 with 0.16em tracking, full-width and centered, on the authorization page. Extension IDs run 11px/500 in Slate Mute, truncated with ellipsis past 150px.
+For several problems at once, use an error list: a danger-colored border, an 8px radius and one bullet per problem.
+
+### Codes
+A code to copy is large, centered, letter-spaced text in the code font on `--key`, with an 8px radius. It is 20px in a popup and 32px on a sign-in page. Put a Copy code button next to it or under it. Inline code is 12px with a 4px radius and the same fill.
+
+### Motion
+Only button backgrounds and switches animate, and they take 0.18s or less. Moving the selection and opening the menu are instant. All transitions and animations are off when the system asks for reduced motion.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** separate surfaces with 1px Hairline borders and the Cool Chassis → Panel White → Inset Wash tonal ladder.
-- **Do** ship every color as a light/dark pair and let `prefers-color-scheme` pick; test both schemes.
-- **Do** reserve Signal Blue for primary actions, links, and focus rings — and give every interactive control that 2px focus outline (1px offset; 2px on the settings toggles).
-- **Do** use Verified Green, Caution Amber, and Redline only to report outcome state, always next to plain words.
-- **Do** hold the type scale: 11px labels/meta, 12px popup body, 13px options form copy, 14px (15px options) section titles, 18px (22px options) page titles — and let only the mono code readouts break it (16px popup, 28px authorization page).
-- **Do** render machine facts — codes, IDs, raw labels — in the mono stack.
+- **Do** keep both accent values in step with the icon if the icon ever changes.
+- **Do** write every state as a word next to its mark.
+- **Do** keep the popup at 390px by 540px and let only the middle scroll.
+- **Do** put row actions in the action bar and show the key beside each one.
+- **Do** mark every action that loses something with `.danger`, so Enter never runs it.
+- **Do** put page-specific CSS in `popup.css` or `options.css`, outside `@layer ui`.
+- **Do** check empty, busy, failed, locked and very long text in light and dark.
 
 ### Don't:
-- **Don't** introduce box-shadows, glows, gradients, or backdrop filters; depth is borders and tonal steps only.
-- **Don't** use monospace for prose, or Signal Blue as decorative chrome.
-- **Don't** add webfonts or decorative type; the system stack is the identity.
-- **Don't** add motion for its own sake — state changes are instant today; introduce transitions only with a stated reason.
-- **Don't** override native form affordances beyond `accent-color` and focus outlines.
-- **Don't** let status colors appear without the words they color.
+- **Don't** add search to the popup by default. It was left out on purpose.
+- **Don't** put visible buttons on every row, or wrap each row in its own card.
+- **Don't** use the accent as decoration or as the primary button color.
+- **Don't** use color or a mark alone to show a state.
+- **Don't** add shadows to rows, groups, fields, buttons or the action bar.
+- **Don't** add a fifth text size for normal text.
+- **Don't** load fonts, styles or scripts from the web. The extension must ship its own files.

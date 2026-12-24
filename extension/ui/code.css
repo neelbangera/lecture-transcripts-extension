@@ -1,0 +1,6 @@
+/* A code someone has to read or copy, and small inline code. */
+@layer ui {
+  .inline-code, .muted code { padding: 1px 5px; border-radius: 4px; background: var(--key); color: var(--fg); }
+  .big-code { display: block; padding: 10px 12px; border-radius: var(--radius-m); background: var(--key); color: var(--fg); font: 600 20px / 28px var(--mono); letter-spacing: 0.1em; text-align: center; overflow-wrap: anywhere; }
+  .big-code.large { padding: 20px 12px; font-size: 32px; line-height: 40px; letter-spacing: 0.12em; }
+}
