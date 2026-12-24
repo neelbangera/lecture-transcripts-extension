@@ -27,7 +27,7 @@ The directory never talks to GitHub, never holds a GitHub credential, and never 
 | `manifest_version` | 3 |
 | `name` / `description` | `Lecture Transcripts` / captures activated Leccap transcripts for the local uploader |
 | `version` | `0.1.0` in source; the build rewrites it from `package.json` |
-| `icons` / `action.default_icon` | `icons/icon128.png` (the only icon size; the build asserts it exists and starts with the PNG signature) |
+| `icons` / `action.default_icon` | `icons/icon16.png`, `icon32.png`, `icon48.png` and `icon128.png` / the 16 and 32 px icons (the build asserts they exist; the build smoke test checks every manifest icon is in the output) |
 | `permissions` | `alarms`, `nativeMessaging`, `notifications`, `storage` |
 | `host_permissions` | `https://leccap.engin.umich.edu/*` |
 | `background` | `background.js`, `type: "module"` |
@@ -113,7 +113,7 @@ The uploader owns queue and GitHub state. The extension surfaces `uploaded`/`unc
 | `options.html` | Options page shell: behavior toggles and course allowlist editor | element IDs consumed by `options.ts` |
 | `options.css` | Options-page additions on top of `ui/` (course groups, term chips) | n/a |
 | `ui/` | Shared look of the popup, options and sign-in pages: colors, Inter, one CSS file per part, `rows.js` (selection, keys, action bar) and `menu.js` (Actions menu). Described in [DESIGN.md](../DESIGN.md) | n/a |
-| `icons/icon128.png` | The only manifest-referenced icon (128 px), also the notification icon | n/a |
+| `icons/` | `icon.svg` is the logo, shown in the page headers. `icon16`, `icon32` and `icon48.png` are drawn separately on the pixel grid. `icon128.png` has the Chrome Web Store's 16 px clear margin and is also the notification icon | n/a |
 | `src/content.ts` | Content-script entry and page coordinator; installs the production pipeline at load | `createContentScript`, `installContentRuntime`, `PageCaptureStatus`, constants |
 | `src/background.ts` | Service-worker entry and coordinator: validation, alarm, outbox, drain/replay, status relay, notifications | `BackgroundCoordinator`, `DRAIN_ALARM_NAME`, `ExtensionMessage` |
 | `src/popup.ts` | Popup behavior: snapshot/status rendering, connect/reset/retry/discard, Clear uploaded, Settings | entry side effects only |

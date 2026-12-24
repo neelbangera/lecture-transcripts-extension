@@ -54,7 +54,7 @@ Installation roadmap (approved, not implemented):
 ## Brand Commitments
 
 - Product name: "Lecture Transcripts" (extension manifest and all UI copy).
-- Existing icon: `extension/icons/icon128.png`.
+- Icon: a play button drawn as seven lines of text (`extension/icons/icon.svg`), in the accent blue `#1e40af`.
 - No voice, personality, or identity system has been confirmed beyond the plain, factual, runbook-style copy that exists today.
 
 ## Evidence on Hand

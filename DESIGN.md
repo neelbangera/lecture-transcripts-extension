@@ -295,6 +295,15 @@ Borders are 1px. Icons in the interface are simple line drawings on a 16px grid,
 
 ## Components
 
+### Icon
+
+The logo is a play button drawn as seven lines of text: a lecture, written out. White lines with rounded ends sit on a tile in the accent blue (`#1e40af`) with rounded corners. `extension/icons/icon.svg` is the source and is used in the page headers.
+
+- The 16, 32 and 48px PNGs are drawn separately so every line lands on whole pixels. At 16px each line is 1px tall with a 1px gap. Do not make them by shrinking the 128px file.
+- `icon128.png` keeps the Chrome Web Store's 16px clear margin, so the tile is 96px.
+- Keep all seven lines at every size. With fewer lines it reads as a list, not a play button.
+- The shape sits a little right of center, because a triangle looks off-center when its box is centered.
+
 ### Rows
 A row is one line: status mark, name, secondary text, then the state in words on the right. It is at least 40px tall with an 8px radius. Long text is cut with an ellipsis. The full details go in the action bar.
 

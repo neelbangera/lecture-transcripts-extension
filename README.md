@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="extension/icons/icon128.png" width="112" alt="Lecture Transcripts icon">
+<img src="extension/icons/icon.svg" width="112" alt="Lecture Transcripts icon">
 
 # Lecture Transcripts
 

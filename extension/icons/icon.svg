@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Lecture Transcripts</title>
+  <!-- A play button drawn as seven lines of text: a lecture, written out.
+       16, 32 and 48 px PNGs are drawn separately on the pixel grid. -->
+  <rect width="64" height="64" rx="14" fill="#1e40af"/>
+  <g fill="#fff"><rect x="17.5" y="8.6" width="9" height="4.2" rx="2.1"/><rect x="17.5" y="15.7" width="18" height="4.2" rx="2.1"/><rect x="17.5" y="22.8" width="27" height="4.2" rx="2.1"/><rect x="17.5" y="29.9" width="36" height="4.2" rx="2.1"/><rect x="17.5" y="37.0" width="27" height="4.2" rx="2.1"/><rect x="17.5" y="44.1" width="18" height="4.2" rx="2.1"/><rect x="17.5" y="51.2" width="9" height="4.2" rx="2.1"/></g>
+</svg>

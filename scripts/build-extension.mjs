@@ -119,7 +119,13 @@ if (typeof manifest.version !== "string" || manifest.version.length === 0) {
 }
 manifest.version = packageJson.version;
 
-for (const file of ["icons/icon128.png"]) {
+for (const file of [
+  "icons/icon.svg",
+  "icons/icon16.png",
+  "icons/icon32.png",
+  "icons/icon48.png",
+  "icons/icon128.png",
+]) {
   try {
     await readFile(join(extensionRoot, file));
   } catch {

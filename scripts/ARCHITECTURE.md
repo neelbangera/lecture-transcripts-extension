@@ -57,7 +57,8 @@ and the rendered per-user Chrome host manifest.
 - Validates that `course-mapping.json` has a nonempty `courseMappings` array
   and that `package.json` and `extension/manifest.json` have a nonempty
   `version`; then sets `manifest.version = packageJson.version`.
-- Requires `extension/icons/icon128.png` to exist.
+- Requires `extension/icons/icon.svg` and `icon16.png`, `icon32.png`,
+  `icon48.png` and `icon128.png` to exist.
 - Deletes and recreates `dist/extension/`, then bundles four entries with
   esbuild: `content.ts` as `iife`; `background.ts`, `popup.ts`, and
   `options.ts` as `esm`. Shared options: `bundle: true`,
