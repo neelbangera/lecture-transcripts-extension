@@ -7,13 +7,13 @@
 **Open a lecture. Keep the transcript.**<br>
 A browser extension that saves University of Michigan Leccap transcripts to your own GitHub repository.
 
-[![Download](https://img.shields.io/badge/Download-1F6FEB?style=for-the-badge&logo=googlechrome&logoColor=white)](https://github.com/neelbangera/lecture-transcripts-extension/releases/latest)
+[![Download](https://img.shields.io/badge/Download-1E40AF?style=for-the-badge&logo=googlechrome&logoColor=white)](https://github.com/neelbangera/lecture-transcripts-extension/releases/latest)
 
-[![Latest release](https://img.shields.io/github/v/release/neelbangera/lecture-transcripts-extension?label=release&color=1F6FEB)](https://github.com/neelbangera/lecture-transcripts-extension/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/neelbangera/lecture-transcripts-extension?label=release&color=1E40AF)](https://github.com/neelbangera/lecture-transcripts-extension/releases/latest)
 ![Chrome, Brave, Edge and Arc](https://img.shields.io/badge/Chrome_·_Brave_·_Edge_·_Arc-555)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 
-[What you get](#what-you-get) · [Install](#install) · [Settings](#settings) · [Privacy](#privacy) · [Development](#development)
+[What you get](#what-you-get) · [Install](#install) · [Using the popup](#using-the-popup) · [Settings](#settings) · [Privacy](#privacy) · [Development](#development)
 
 <img src="store-assets/screenshot-popup.png" alt="The extension's popup, showing lecture transcripts uploading to GitHub">
 
@@ -76,6 +76,17 @@ You need a GitHub repository with at least one commit on `main`. Make it private
 **Add your courses**
 
 Click the gear, add each course and term, then open a lecture on Leccap.
+
+## Using the popup
+
+Lectures that need you are listed first. The bar at the bottom shows the selected lecture and what you can do with it.
+
+| Key | Does |
+| --- | --- |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Move between lectures |
+| <kbd>Enter</kbd> | Run the main action, such as **Retry** |
+| <kbd>Delete</kbd> | Discard the local row (it asks first) |
+| <kbd>⌘</kbd> <kbd>K</kbd> | Open **Actions**: refresh, clear uploaded rows, reconnect, change repository or reset |
 
 ## Settings
 

@@ -38,7 +38,7 @@ including the Limited Use requirements.
 
 ## Deleting your data
 
-- **Reset connection** in the popup removes the stored GitHub tokens.
+- **Reset connection**, in the popup's **Actions** menu, removes the stored GitHub tokens.
 - Uninstalling the extension removes everything it stored in the browser.
 - Files already saved to GitHub stay in your repository until you delete them.
 - You can revoke access at GitHub under **Settings > Applications**.

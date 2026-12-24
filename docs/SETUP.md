@@ -73,9 +73,9 @@ Click the gear icon in the popup to open **Settings**:
 
 ## Changing repositories or resetting
 
-- **Reset connection** (in the popup): clears the stored GitHub token while
+- **Reset connection** (popup → **Actions**, or <kbd>⌘K</kbd>): clears the stored GitHub token while
   keeping queued transcripts.
-- **Change repository** (in the popup): requires **Automatic capture** to be
+- **Change repository** (popup → **Actions**): requires **Automatic capture** to be
   turned off first, then clears the local upload queue, pending captures, saved
   GitHub token, and repository configuration so captures from one repository
   can never be uploaded to another. Remote files on GitHub are never deleted.

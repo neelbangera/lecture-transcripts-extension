@@ -72,7 +72,8 @@ GitHub authorization** (`authorizing`), **Reconnect GitHub**
   next connect starts a new flow. If GitHub reports `device_flow_disabled`, the
   App was created without Device Flow; enable it in the App settings.
 - `reauthorization_required`: the token was revoked, expired without a usable
-  refresh token, or a refresh was rejected. Choose **Reset connection**, then
+  refresh token, or a refresh was rejected. Choose **Reset connection** from the
+  popup's **Actions** menu, then
   **Connect GitHub** again. The queue is untouched and resumes after reconnect.
 - macOS Keychain prompt denied: the uploader has no plaintext fallback and
   reports a storage failure. Choose **Always Allow** on the next attempt. A
@@ -119,7 +120,7 @@ bounded metadata-only notice is kept; the system never drops an older pending
 transcript and never claims a full-outbox rejection was saved.
 
 To recover: make sure the local uploader is reachable, wait for the drain alarm
-or press **Refresh**, and reopen the affected transcript after capacity is
+or choose **Refresh** from the popup's **Actions** menu, and reopen the affected transcript after capacity is
 available. **Reopen to recapture** in the popup lists captures that were not
 durably accepted; their full transcript is not stored in the notice.
 
